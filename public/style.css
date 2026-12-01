@@ -1,0 +1,214 @@
+:root{
+  --bg:#070b12; --bg2:#0b111c; --panel:#111a29; --panel2:#16202f; --edge:#22304a;
+  --text:#e9eff8; --muted:#8fa3bf; --amber:#ffb020; --amber2:#ff8a00;
+  --teal:#35d0ba; --red:#ff4d6d; --green:#38d17c; --purple:#7c5cff;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  background:
+    radial-gradient(900px 500px at 12% -10%, #1b2540 0%, transparent 60%),
+    radial-gradient(700px 400px at 100% 0%, #2a1a33 0%, transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,select{font:inherit;color:inherit}
+a{color:var(--amber);text-decoration:none}
+.hide{display:none !important}
+
+/* ------------------------------- шапка ---------------------------------- */
+.top{
+  position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;
+  padding:10px 16px;background:rgba(8,13,22,.86);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--edge);
+}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.5px;font-size:16px}
+.logo b{color:var(--amber)}
+.logo .mark{
+  width:28px;height:28px;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--amber),var(--amber2));color:#1a1200;font-weight:900;
+}
+.top .grow{flex:1}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--edge);font-weight:700;font-variant-numeric:tabular-nums;
+}
+.chip.coins{color:var(--amber);border-color:#3b2d10;background:#1a1408}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.who{font-weight:700;color:var(--muted)}
+.btn{
+  padding:9px 16px;border-radius:11px;font-weight:700;background:var(--panel2);
+  border:1px solid var(--edge);transition:.15s;
+}
+.btn:hover{background:#1d293c}
+.btn.primary{background:linear-gradient(140deg,var(--amber),var(--amber2));color:#20160a;border:0}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent}
+.btn.danger{background:#3a1320;border-color:#5d1c30;color:#ffb3c2}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ------------------------------- каркас --------------------------------- */
+.wrap{max-width:1320px;margin:0 auto;padding:16px;display:grid;grid-template-columns:212px minmax(0,1fr) 322px;gap:16px;align-items:start}
+.card{background:linear-gradient(180deg,var(--panel),#0f1826);border:1px solid var(--edge);border-radius:var(--radius)}
+.nav{padding:8px;position:sticky;top:74px}
+.nav h4{margin:10px 10px 6px;font-size:11px;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase}
+.nav button{
+  display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border-radius:10px;
+  font-weight:600;color:#c9d6e8;text-align:left;
+}
+.nav button:hover{background:var(--panel2)}
+.nav button.on{background:linear-gradient(90deg,#2a2008,#171f2e);color:var(--amber);box-shadow:inset 0 0 0 1px #3d2f0e}
+.nav button i{font-style:normal;width:18px;text-align:center;font-size:15px}
+.stage{padding:16px;min-height:420px}
+.side{display:grid;gap:16px;position:sticky;top:74px}
+.side .card{padding:12px}
+.side h3{margin:0 0 10px;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted)}
+
+/* ------------------------------- форма ---------------------------------- */
+.auth{max-width:380px;margin:8vh auto;padding:22px;display:grid;gap:12px}
+.auth h1{margin:0;font-size:22px;text-align:center}
+.auth p{margin:0;color:var(--muted);text-align:center;font-size:13px}
+.field{display:grid;gap:6px}
+.field label{font-size:12px;color:var(--muted)}
+input[type=text],input[type=password],input[type=number],select{
+  width:100%;padding:11px 12px;border-radius:11px;background:#0c1522;border:1px solid var(--edge);outline:none;
+}
+input:focus,select:focus{border-color:#3d5480;box-shadow:0 0 0 3px rgba(60,90,150,.18)}
+.tabs{display:flex;gap:6px;background:#0c1522;padding:4px;border-radius:12px;border:1px solid var(--edge)}
+.tabs button{flex:1;padding:8px;border-radius:9px;font-weight:700;color:var(--muted)}
+.tabs button.on{background:var(--panel2);color:var(--text)}
+.err{color:#ff9db0;font-size:13px;min-height:18px}
+
+/* ----------------------------- игровое поле ------------------------------ */
+.ghead{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.ghead h2{margin:0;font-size:19px}
+.ghead .tag{font-size:11px;padding:4px 9px;border-radius:999px;background:#122235;color:var(--teal);border:1px solid #1d3a4a}
+.barbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--edge)}
+.betbox{display:grid;gap:5px}
+.betbox label{font-size:11px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+.betbox .row{display:flex;gap:6px}
+.betbox input{width:130px;font-weight:700;font-variant-numeric:tabular-nums}
+.quick{display:flex;gap:5px}
+.quick button{padding:8px 9px;border-radius:9px;background:#0e1725;border:1px solid var(--edge);font-size:12px;font-weight:700;color:#b9c8dc}
+.quick button:hover{background:#17233a}
+.result{margin-top:14px;min-height:26px;font-weight:700;font-size:15px}
+.result.win{color:var(--green)}
+.result.lose{color:#ff8fa3}
+.result.push{color:var(--muted)}
+
+/* слоты */
+.slots{display:grid;gap:10px;justify-items:center}
+.reels{display:grid;grid-template-columns:repeat(3,84px);gap:10px;padding:14px;border-radius:16px;background:#0a1220;border:1px solid var(--edge);box-shadow:inset 0 0 40px rgba(255,176,32,.05)}
+.reels .r{padding:10px 0;border-radius:10px;background:#111c2c;text-align:center;font-size:26px;line-height:1.25}
+.reels .r span{display:block;filter:grayscale(.15)}
+.spin .r span{animation:blur .35s linear infinite}
+@keyframes blur{50%{transform:translateY(3px) scale(.96);opacity:.6}}
+.payline{font-size:12px;color:var(--muted)}
+
+/* рулетка */
+.rt{display:grid;gap:10px}
+.rgrid{display:grid;grid-template-columns:repeat(13,1fr);gap:4px}
+.rgrid button{padding:8px 0;border-radius:7px;font-weight:800;font-size:12px;background:#14202f;border:1px solid #1d2c42}
+.rgrid button.red{background:#3a1120;border-color:#5c1a2f}
+.rgrid button.black{background:#0e1725}
+.rgrid button:hover{outline:2px solid var(--amber)}
+.outside{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.outside button{padding:10px;border-radius:9px;background:#14202f;border:1px solid #1d2c42;font-weight:700}
+.outside button:hover{outline:2px solid var(--amber)}
+.ball{font-size:30px;text-align:center;font-weight:800}
+
+/* кости */
+.dice-wrap{display:grid;gap:14px}
+.track{position:relative;height:26px;border-radius:999px;background:linear-gradient(90deg,#3a1120,#14202f 50%,#0d2a22);border:1px solid var(--edge)}
+.track .fill{position:absolute;inset:0;border-radius:999px;background:linear-gradient(90deg,#ff4d6d33,#38d17c33)}
+.track .mark{position:absolute;top:-6px;width:3px;height:38px;background:var(--amber);border-radius:2px}
+.track .res{position:absolute;top:-2px;width:14px;height:30px;border-radius:4px;background:#fff;box-shadow:0 0 12px #fff}
+
+/* плинко */
+.pk{display:grid;gap:3px;justify-items:center}
+.pk .rowb{display:flex;gap:3px}
+.pk .b{padding:5px 6px;border-radius:6px;font-size:10px;font-weight:800;background:#14202f;border:1px solid #1d2c42;min-width:38px;text-align:center}
+.pk .b.hit{background:linear-gradient(140deg,var(--amber),var(--amber2));color:#1a1200;border-color:#ffcf6b}
+
+/* колесо */
+.wheelbox{position:relative;width:230px;height:230px;margin:0 auto}
+.wheelbox .w{width:100%;height:100%;border-radius:50%;border:6px solid #1c2942;transition:transform 3.2s cubic-bezier(.15,.8,.15,1)}
+.wheelbox .pin{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:22px;color:var(--amber)}
+
+/* кено */
+.keno-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;max-width:520px}
+.keno-grid button{padding:9px 0;border-radius:7px;background:#14202f;border:1px solid #1d2c42;font-weight:700;font-size:12px}
+.keno-grid button.sel{background:#2a2008;border-color:var(--amber);color:var(--amber)}
+.keno-grid button.hit{background:#0d3a2a;border-color:var(--green);color:#8ef0bd}
+.keno-grid button.miss{opacity:.45}
+
+/* карты */
+.cards{display:flex;gap:8px;flex-wrap:wrap;min-height:96px;align-items:center}
+.pcard{width:64px;height:92px;border-radius:10px;background:linear-gradient(160deg,#f7f9fc,#dfe6f1);color:#101826;display:grid;place-items:center;font-size:20px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.pcard.red{color:#d2274a}
+.pcard.back{background:linear-gradient(160deg,#243654,#16233a);color:#4d6b95;border:1px solid #2c4468}
+.hand{display:grid;gap:6px}
+.hand .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+
+/* мины */
+.mines-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:400px}
+.mines-grid button{aspect-ratio:1;border-radius:11px;background:#14202f;border:1px solid #1d2c42;font-size:20px;transition:.12s}
+.mines-grid button:hover{transform:translateY(-2px)}
+.mines-grid button.safe{background:#0d3a2a;border-color:var(--green)}
+.mines-grid button.boom{background:#3a1120;border-color:var(--red)}
+.mines-grid button:disabled{transform:none}
+
+/* краш */
+.crash{display:grid;gap:12px}
+.crash .disp{font-size:44px;font-weight:900;text-align:center;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.crash .disp.lost{color:var(--red)}
+.crash .disp.won{color:var(--green)}
+.crash .graph{height:150px;border-radius:12px;background:#0a1220;border:1px solid var(--edge);position:relative;overflow:hidden}
+.crash .graph canvas{width:100%;height:100%;display:block}
+.crash .players{display:grid;gap:5px;max-height:150px;overflow:auto}
+.crash .pl{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 8px;border-radius:8px;background:#0d1622}
+
+/* pvp */
+.pvp-rooms{display:grid;gap:7px}
+.pvp-room{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:10px;background:#0d1622;border:1px solid #1a2637}
+.pvp-room b{font-size:13px}
+
+/* таблицы */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #17222f}
+th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--amber)}
+tr.me td{background:#1a1508}
+
+/* чат / лента */
+.chat{display:grid;gap:6px;max-height:230px;overflow:auto;font-size:12.5px}
+.chat .m{padding:4px 6px;border-radius:8px;background:#0d1622}
+.chat .m b{color:var(--teal)}
+.chat .m.sys{background:#101a12;color:#9fe0b6}
+.chat .m.win{background:#1a1508;color:#ffd27a}
+.chat form{display:flex;gap:6px;margin-top:8px}
+.chat input{padding:8px 10px}
+.feed{display:grid;gap:5px;font-size:12.5px;max-height:190px;overflow:auto}
+.feed .f{display:flex;justify-content:space-between;gap:8px;padding:5px 7px;border-radius:8px;background:#0d1622}
+.feed .f b{color:var(--amber)}
+
+/* адаптив */
+@media (max-width:1080px){
+  .wrap{grid-template-columns:1fr}
+  .nav{position:static;display:flex;overflow:auto;gap:4px;padding:6px}
+  .nav h4{display:none}
+  .nav button{width:auto;white-space:nowrap;padding:8px 12px}
+  .side{position:static;grid-template-columns:1fr 1fr}
+}
+@media (max-width:680px){
+  .wrap{padding:10px;gap:10px}
+  .reels{grid-template-columns:repeat(3,70px)}
+  .rgrid{grid-template-columns:repeat(7,1fr)}
+  .side{grid-template-columns:1fr}
+  .top{gap:8px;padding:8px 10px}
+  .who{display:none}
+}

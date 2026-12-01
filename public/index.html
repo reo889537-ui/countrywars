@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CountryWars — казино на виртуальные монеты</title>
+<meta name="description" content="CountryWars — социальное казино на виртуальные монеты: слоты, рулетка, блэкджек, краш, плинко, мины, кено, колесо, PvP-дуэли, чат и лидерборды.">
+<meta name="theme-color" content="#070b12">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ffb020'/><text x='16' y='23' font-size='18' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%231a1200'>C</text></svg>">
+</head>
+<body>
+
+<!-- ------------------------------- вход --------------------------------- -->
+<section id="auth" class="hide">
+  <div class="auth card">
+    <h1>Country<b style="color:var(--amber)">Wars</b></h1>
+    <p>Социальное казино на виртуальные монеты. Без реальных денег.</p>
+    <div class="tabs">
+      <button data-mode="login" class="on">Вход</button>
+      <button data-mode="register">Регистрация</button>
+    </div>
+    <div class="field">
+      <label>Ник</label>
+      <input id="nick" type="text" maxlength="16" autocomplete="username" placeholder="например, LuckyPanda">
+    </div>
+    <div class="field">
+      <label>Пароль</label>
+      <input id="pass" type="password" maxlength="64" autocomplete="current-password" placeholder="минимум 4 символа">
+    </div>
+    <div class="err" id="authErr"></div>
+    <button class="btn primary" id="authGo" style="padding:12px">Войти</button>
+    <p style="font-size:11.5px;line-height:1.4">
+      Новым игрокам — 25 000 🪙 приветственных. Монеты виртуальные: их нельзя купить, продать или вывести.
+      Игра 18+ и только для развлечения.
+    </p>
+  </div>
+</section>
+
+<!-- ------------------------------- игра ---------------------------------- -->
+<section id="app" class="hide">
+  <header class="top">
+    <div class="logo"><span class="mark">C</span>Country<b>Wars</b></div>
+    <span class="chip coins" id="bal">🪙 <span>0</span></span>
+    <button class="btn ghost" id="bonusBtn" title="Бонус раз в 3 часа">🎁 Бонус</button>
+    <div class="grow"></div>
+    <span class="chip"><span class="dot"></span><span id="online">0</span> онлайн</span>
+    <span class="who" id="who"></span>
+    <button class="btn ghost" id="logout" title="Выйти">Выйти</button>
+  </header>
+
+  <main class="wrap">
+    <nav class="nav card" id="nav">
+      <h4>Игры</h4>
+      <button data-g="crash"><i>📈</i>Crash</button>
+      <button data-g="slots"><i>🎰</i>Слоты</button>
+      <button data-g="roulette"><i>🎡</i>Рулетка</button>
+      <button data-g="blackjack"><i>🃏</i>Блэкджек</button>
+      <button data-g="dice"><i>🎲</i>Кости</button>
+      <button data-g="plinko"><i>🔻</i>Плинко</button>
+      <button data-g="mines"><i>💣</i>Мины</button>
+      <button data-g="wheel"><i>☸️</i>Колесо</button>
+      <button data-g="keno"><i>🔢</i>Кено</button>
+      <button data-g="hilo"><i>🔼</i>Хай-Лоу</button>
+      <button data-g="coinflip"><i>🪙</i>Монетка</button>
+      <h4>Онлайн</h4>
+      <button data-g="pvp"><i>⚔️</i>PvP-дуэли</button>
+    </nav>
+
+    <section class="card stage" id="stage"></section>
+
+    <aside class="side">
+      <div class="card">
+        <h3>Лидерборд</h3>
+        <div class="tabs" id="lbTabs" style="margin-bottom:8px">
+          <button data-t="balance" class="on">Баланс</button>
+          <button data-t="won">Выигрыш</button>
+          <button data-t="wagered">Оборот</button>
+        </div>
+        <div id="lb"></div>
+      </div>
+      <div class="card">
+        <h3>Крупные выигрыши</h3>
+        <div class="feed" id="feed"></div>
+      </div>
+      <div class="card">
+        <h3>Чат</h3>
+        <div class="chat" id="chat"></div>
+        <form id="chatForm">
+          <input id="chatInput" type="text" maxlength="200" placeholder="Написать сообщение…" autocomplete="off">
+          <button class="btn primary" style="padding:8px 12px">→</button>
+        </form>
+      </div>
+    </aside>
+  </main>
+</section>
+
+<div id="toasts" style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:grid;gap:8px;z-index:99"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
