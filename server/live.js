@@ -153,7 +153,7 @@ function init(server, api) {
       id: room.id, face, winner, pot, amount: room.amount,
       creator: { nick: room.nick, side: room.side }, opponent: { nick: c.nick },
     });
-    pushChat('PvP', `${winner.nick} выиграл ${pot} 🪙 в дуэли против ${winnerIsCreator ? c.nick : room.nick} (${face === 'heads' ? 'орёл' : 'решка'})`, 'system');
+    pushChat('PvP', `${winner.nick} выиграл ${pot} монет в дуэли против ${winnerIsCreator ? c.nick : room.nick} (${face === 'heads' ? 'орёл' : 'решка'})`, 'system');
     rooms.delete(room.id);
     broadcast({ t: 'pvp_list', rooms: roomList() });
     return { ok: true };
@@ -252,7 +252,7 @@ function init(server, api) {
   return {
     pushChat,
     bigWin: (nick, game, mult, payout) => {
-      pushChat('Крупный выигрыш', `${nick} сорвал ${payout} 🪙 в ${game} (x${mult})`, 'win');
+      pushChat('Крупный выигрыш', `${nick} сорвал ${payout} монет в ${game} (x${mult})`, 'win');
     },
   };
 }

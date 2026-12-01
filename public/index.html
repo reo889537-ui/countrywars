@@ -2,19 +2,43 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <title>CountryWars — казино на виртуальные монеты</title>
 <meta name="description" content="CountryWars — социальное казино на виртуальные монеты: слоты, рулетка, блэкджек, краш, плинко, мины, кено, колесо, PvP-дуэли, чат и лидерборды.">
 <meta name="theme-color" content="#070b12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ffb020'/><text x='16' y='23' font-size='18' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%231a1200'>C</text></svg>">
 </head>
 <body>
 
+<!-- иконки: без эмодзи, только векторные глифы -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-crash" viewBox="0 0 24 24"><path d="M3 17l5.5-5.5 3.5 3.5L21 6"/><path d="M15 6h6v6"/></symbol>
+  <symbol id="i-slots" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8.5 4v16M15.5 4v16"/></symbol>
+  <symbol id="i-roulette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/></symbol>
+  <symbol id="i-blackjack" viewBox="0 0 24 24"><rect x="3" y="6" width="10" height="13" rx="2"/><path d="M8 6h7.5A2.5 2.5 0 0118 8.5V19"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.15" class="fl"/><circle cx="15" cy="9" r="1.15" class="fl"/><circle cx="9" cy="15" r="1.15" class="fl"/><circle cx="15" cy="15" r="1.15" class="fl"/></symbol>
+  <symbol id="i-plinko" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" class="fl"/><circle cx="9" cy="11" r="1.4" class="fl"/><circle cx="15" cy="11" r="1.4" class="fl"/><circle cx="6" cy="17" r="1.4" class="fl"/><circle cx="12" cy="17" r="1.4" class="fl"/><circle cx="18" cy="17" r="1.4" class="fl"/></symbol>
+  <symbol id="i-mines" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="3.2"/></symbol>
+  <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8"/></symbol>
+  <symbol id="i-keno" viewBox="0 0 24 24"><circle cx="7" cy="7" r="1.4" class="fl"/><circle cx="12" cy="7" r="1.4" class="fl"/><circle cx="17" cy="7" r="1.4" class="fl"/><circle cx="7" cy="12" r="1.4" class="fl"/><circle cx="12" cy="12" r="1.4" class="fl"/><circle cx="17" cy="12" r="1.4" class="fl"/><circle cx="7" cy="17" r="1.4" class="fl"/><circle cx="12" cy="17" r="1.4" class="fl"/><circle cx="17" cy="17" r="1.4" class="fl"/></symbol>
+  <symbol id="i-hilo" viewBox="0 0 24 24"><path d="M8 20V5"/><path d="M4 9l4-4 4 4"/><path d="M16 4v15"/><path d="M12 15l4 4 4-4"/></symbol>
+  <symbol id="i-coinflip" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2A3.6 3.6 0 1014.5 15"/></symbol>
+  <symbol id="i-pvp" viewBox="0 0 24 24"><path d="M12 3l7.5 3v6c0 4.2-3.1 7.4-7.5 8.6C7.6 19.4 4.5 16.2 4.5 12V6z"/><path d="M9.5 12.2l1.8 1.8 3.4-3.6"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8.5" width="18" height="12.5" rx="2"/><path d="M3 13h18M12 8.5V21"/><path d="M12 8.5C10.5 5 8.5 3.6 7.4 5.1c-1 1.4.9 3.4 4.6 3.4zM12 8.5c1.5-3.5 3.5-4.9 4.6-3.4 1 1.4-.9 3.4-4.6 3.4z"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6" class="fl"/><circle cx="12" cy="12" r="1.6" class="fl"/><circle cx="18" cy="12" r="1.6" class="fl"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L5 13h5l-1 9 8-11h-5z"/></symbol>
+</svg>
+
 <!-- ------------------------------- вход --------------------------------- -->
 <section id="auth" class="hide">
   <div class="auth card">
-    <h1>Country<b style="color:var(--amber)">Wars</b></h1>
+    <h1>Country<b>Wars</b></h1>
     <p>Социальное казино на виртуальные монеты. Без реальных денег.</p>
     <div class="tabs">
       <button data-mode="login" class="on">Вход</button>
@@ -29,42 +53,40 @@
       <input id="pass" type="password" maxlength="64" autocomplete="current-password" placeholder="минимум 4 символа">
     </div>
     <div class="err" id="authErr"></div>
-    <button class="btn primary" id="authGo" style="padding:12px">Войти</button>
-    <p style="font-size:11.5px;line-height:1.4">
-      Новым игрокам — 25 000 🪙 приветственных. Монеты виртуальные: их нельзя купить, продать или вывести.
-      Игра 18+ и только для развлечения.
-    </p>
+    <button class="btn primary" id="authGo">Войти</button>
+    <p class="fine">Новым игрокам — 25 000 монет приветственных. Монеты виртуальные: их нельзя купить,
+      продать или вывести. Игра 18+ и только для развлечения.</p>
   </div>
 </section>
 
 <!-- ------------------------------- игра ---------------------------------- -->
 <section id="app" class="hide">
   <header class="top">
-    <div class="logo"><span class="mark">C</span>Country<b>Wars</b></div>
-    <span class="chip coins" id="bal">🪙 <span>0</span></span>
-    <button class="btn ghost" id="bonusBtn" title="Бонус раз в 3 часа">🎁 Бонус</button>
+    <div class="logo"><span class="mark">C</span><span class="logo-txt">Country<b>Wars</b></span></div>
+    <span class="chip coins" id="bal"><svg class="ic"><use href="#i-coin"/></svg><span>0</span></span>
+    <button class="btn ghost bonus" id="bonusBtn"><svg class="ic"><use href="#i-gift"/></svg><span class="lbl">Бонус</span></button>
     <div class="grow"></div>
-    <span class="chip"><span class="dot"></span><span id="online">0</span> онлайн</span>
+    <span class="chip online"><span class="dot"></span><span id="online">0</span><span class="lbl-m"> онлайн</span></span>
     <span class="who" id="who"></span>
-    <button class="btn ghost" id="logout" title="Выйти">Выйти</button>
+    <button class="btn ghost" id="logout">Выйти</button>
   </header>
 
   <main class="wrap">
     <nav class="nav card" id="nav">
-      <h4>Игры</h4>
-      <button data-g="crash"><i>📈</i>Crash</button>
-      <button data-g="slots"><i>🎰</i>Слоты</button>
-      <button data-g="roulette"><i>🎡</i>Рулетка</button>
-      <button data-g="blackjack"><i>🃏</i>Блэкджек</button>
-      <button data-g="dice"><i>🎲</i>Кости</button>
-      <button data-g="plinko"><i>🔻</i>Плинко</button>
-      <button data-g="mines"><i>💣</i>Мины</button>
-      <button data-g="wheel"><i>☸️</i>Колесо</button>
-      <button data-g="keno"><i>🔢</i>Кено</button>
-      <button data-g="hilo"><i>🔼</i>Хай-Лоу</button>
-      <button data-g="coinflip"><i>🪙</i>Монетка</button>
-      <h4>Онлайн</h4>
-      <button data-g="pvp"><i>⚔️</i>PvP-дуэли</button>
+      <div class="nav-head"><span>Игры</span><button class="nav-x" id="navClose" aria-label="Закрыть"><svg class="ic"><use href="#i-close"/></svg></button></div>
+      <button data-g="crash" data-main="1"><svg class="ic"><use href="#i-crash"/></svg><span>Crash</span></button>
+      <button data-g="slots" data-main="1"><svg class="ic"><use href="#i-slots"/></svg><span>Слоты</span></button>
+      <button data-g="roulette" data-main="1"><svg class="ic"><use href="#i-roulette"/></svg><span>Рулетка</span></button>
+      <button data-g="blackjack" data-main="1"><svg class="ic"><use href="#i-blackjack"/></svg><span>Блэкджек</span></button>
+      <button data-g="mines" data-main="1"><svg class="ic"><use href="#i-mines"/></svg><span>Мины</span></button>
+      <button data-g="dice"><svg class="ic"><use href="#i-dice"/></svg><span>Кости</span></button>
+      <button data-g="plinko"><svg class="ic"><use href="#i-plinko"/></svg><span>Плинко</span></button>
+      <button data-g="wheel"><svg class="ic"><use href="#i-wheel"/></svg><span>Колесо</span></button>
+      <button data-g="keno"><svg class="ic"><use href="#i-keno"/></svg><span>Кено</span></button>
+      <button data-g="hilo"><svg class="ic"><use href="#i-hilo"/></svg><span>Хай-Лоу</span></button>
+      <button data-g="coinflip"><svg class="ic"><use href="#i-coinflip"/></svg><span>Монетка</span></button>
+      <button data-g="pvp"><svg class="ic"><use href="#i-pvp"/></svg><span>PvP-дуэли</span></button>
+      <button class="nav-more" id="navMore"><svg class="ic"><use href="#i-more"/></svg><span>Ещё</span></button>
     </nav>
 
     <section class="card stage" id="stage"></section>
@@ -72,7 +94,7 @@
     <aside class="side">
       <div class="card">
         <h3>Лидерборд</h3>
-        <div class="tabs" id="lbTabs" style="margin-bottom:8px">
+        <div class="tabs" id="lbTabs">
           <button data-t="balance" class="on">Баланс</button>
           <button data-t="won">Выигрыш</button>
           <button data-t="wagered">Оборот</button>
@@ -83,19 +105,19 @@
         <h3>Крупные выигрыши</h3>
         <div class="feed" id="feed"></div>
       </div>
-      <div class="card">
+      <div class="card chatcard">
         <h3>Чат</h3>
         <div class="chat" id="chat"></div>
         <form id="chatForm">
-          <input id="chatInput" type="text" maxlength="200" placeholder="Написать сообщение…" autocomplete="off">
-          <button class="btn primary" style="padding:8px 12px">→</button>
+          <input id="chatInput" type="text" maxlength="200" placeholder="Сообщение…" autocomplete="off">
+          <button class="btn primary" aria-label="Отправить">→</button>
         </form>
       </div>
     </aside>
   </main>
 </section>
 
-<div id="toasts" style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:grid;gap:8px;z-index:99"></div>
+<div id="toasts"></div>
 
 <script src="/app.js"></script>
 </body>

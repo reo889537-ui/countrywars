@@ -8,6 +8,41 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const MIN_BET = 10;
 const MAX_BET = 500000;
 
+/* ------------------------- векторные иконки и монеты ---------------------- */
+function icon(name, cls) {
+  return `<svg class="ic ${cls || ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+}
+
+const SYM_SVG = {
+  CH: '<circle cx="9" cy="16" r="3.4"/><circle cx="16" cy="16" r="3.4"/>' +
+      '<path d="M9.5 12.6C9.5 8.4 12 5.4 15.5 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  LM: '<ellipse cx="12" cy="12" rx="6.4" ry="8.4" transform="rotate(-18 12 12)"/>' +
+      '<path d="M12 3.6c2.6 3.4 3.4 9 0 16.8" fill="none" stroke="#0a1220" stroke-width="1.1" opacity=".3"/>',
+  BL: '<path d="M12 3.2a4 4 0 00-2.2 7.3V14h4.4v-3.5A4 4 0 0012 3.2z"/><path d="M6.8 14h10.4l-1.6 4.4H8.4z"/>',
+  ST: '<path d="M12 2.8l2.7 6.3 6.6.6-5 4.4 1.5 6.5L12 17l-5.8 3.6 1.5-6.5-5-4.4 6.6-.6z"/>',
+  DM: '<path d="M12 2.5l7.2 9.5L12 21.5 4.8 12z"/>',
+  SV: '<path d="M6 4.5h11l-6.4 15H7.4l5.4-12.2H6z"/>',
+};
+
+function symSvg(code) {
+  return `<svg class="sym sym-${code}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${SYM_SVG[code] || ''}</svg>`;
+}
+
+const SVG_BOMB = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.4" cy="14" r="6.2" fill="currentColor"/>' +
+  '<path d="M15.2 8.9l1.7-1.7M18.6 4.6c1.3.7 2 1.9 2 3.3M19.8 5.6l2-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const SVG_DIAMOND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l7.2 9.5L12 21.5 4.8 12z" fill="currentColor"/></svg>';
+
+function plural(n) {
+  const a = Math.abs(Math.floor(n)) % 100;
+  const b = a % 10;
+  if (a > 10 && a < 20) return 'монет';
+  if (b === 1) return 'монета';
+  if (b >= 2 && b <= 4) return 'монеты';
+  return 'монет';
+}
+
+function coins(n) { return fmt(n) + ' ' + plural(n); }
+
 const store = {
   token: localStorage.getItem('cw_token') || '',
   user: null,
@@ -105,7 +140,9 @@ function showApp() {
   setBal(store.user.coins);
   $('#logout').onclick = logout;
   $('#bonusBtn').onclick = claimBonus;
-  $$('#nav button').forEach((b) => b.addEventListener('click', () => open(b.dataset.g)));
+  $$('#nav button[data-g]').forEach((b) => b.addEventListener('click', () => open(b.dataset.g)));
+  $('#navMore').addEventListener('click', () => $('#nav').classList.toggle('open'));
+  $('#navClose').addEventListener('click', () => $('#nav').classList.remove('open'));
   $$('#lbTabs button').forEach((b) => b.addEventListener('click', () => {
     store.lbType = b.dataset.t;
     $$('#lbTabs button').forEach((x) => x.classList.toggle('on', x === b));
@@ -129,7 +166,7 @@ async function claimBonus() {
   try {
     const d = await api('/bonus', {});
     setBal(d.coins);
-    toast('Бонус +' + fmt(d.added) + ' 🪙', 'win');
+    toast('Бонус +' + coins(d.added), 'win');
   } catch (e) { toast(e.message, 'err'); }
 }
 
@@ -176,7 +213,7 @@ function connectWS() {
         paintCrashBets();
         break;
       case 'crash_cashed':
-        toast(`Забрал на ${m.mult.toFixed(2)}x — +${fmt(m.payout)} 🪙`, 'win');
+        toast(`Забрал на ${m.mult.toFixed(2)}x — +${coins(m.payout)}`, 'win');
         break;
       case 'pvp_list':
         store.rooms = m.rooms || [];
@@ -186,10 +223,10 @@ function connectWS() {
         if (store.user && m.winner.nick === store.user.nick) {
           setBal((store.user.coins || 0) + 0);
           api('/me').then((d) => updateUser(d)).catch(() => {});
-          toast(`Победа в дуэли! +${fmt(m.pot)} 🪙`, 'win');
+          toast(`Победа в дуэли! +${coins(m.pot)}`, 'win');
         } else {
           api('/me').then((d) => updateUser(d)).catch(() => {});
-          toast(`${m.winner.nick} забрал ${fmt(m.pot)} 🪙`, 'err');
+          toast(`${m.winner.nick} забрал ${coins(m.pot)}`, 'err');
         }
         break;
       default: break;
@@ -242,7 +279,8 @@ const RENDERERS = {};
 
 function open(game) {
   store.game = game;
-  $$('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.g === game));
+  $('#nav').classList.remove('open');
+  $$('#nav button[data-g]').forEach((b) => b.classList.toggle('on', b.dataset.g === game));
   const stage = $('#stage');
   stage.innerHTML = '';
   const fn = RENDERERS[game];
@@ -304,7 +342,7 @@ store.crashPts = [];
 
 RENDERERS.crash = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>📈 Crash</h2><span class="tag">онлайн · раунды идут постоянно</span></div>
+    <div class="ghead"><h2>${icon('crash')}Crash</h2><span class="tag">онлайн · раунды идут постоянно</span></div>
     <div class="crash">
       <div class="graph"><canvas id="crashCanvas" width="900" height="300"></canvas></div>
       <div class="disp" id="crashMult">1.00x</div>
@@ -326,7 +364,7 @@ RENDERERS.crash = (stage) => {
     const amount = getBet(stage, 'cbet');
     store.ws.send(JSON.stringify({ t: 'crash_bet', amount }));
     store.crashBet = amount;
-    toast('Ставка ' + fmt(amount) + ' 🪙 принята');
+    toast('Ставка ' + coins(amount) + ' принята');
     paintCrashStatic();
   });
 
@@ -440,7 +478,7 @@ function paintCrashBets() {
     store.crashBet = mine && !mine.cashedAt ? mine.amount : null;
   }
   box.innerHTML = bets.length ? bets.map((b) => `<div class="pl"><span>${esc(b.nick)}</span>
-      <span style="color:${b.cashedAt ? '#38d17c' : '#8fa3bf'}">${b.cashedAt ? 'забрал ' + Number(b.cashedAt).toFixed(2) + 'x' : fmt(b.amount) + ' 🪙'}</span></div>`).join('')
+      <span style="color:${b.cashedAt ? '#38d17c' : '#8fa3bf'}">${b.cashedAt ? 'забрал ' + Number(b.cashedAt).toFixed(2) + 'x' : coins(b.amount)}</span></div>`).join('')
     : '<div style="color:#8fa3bf;font-size:12px">Пока никто не поставил — будь первым</div>';
 }
 
@@ -453,10 +491,10 @@ setInterval(() => {
 /* ================================= СЛОТЫ ================================= */
 RENDERERS.slots = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>🎰 Слоты</h2><span class="tag">5 линий · RTP ~97%</span></div>
+    <div class="ghead"><h2>${icon('slots')}Слоты</h2><span class="tag">5 линий · RTP 96%</span></div>
     <div class="slots">
-      <div class="reels" id="reels">${'<div class="r"><span>❔</span></div>'.repeat(9)}</div>
-      <div class="payline">🍒 ×3 — 0.84× · 🔔 ×3 — 4.4× · ⭐ ×3 — 22× · 💎 ×3 — 74× · 7️⃣ ×3 — 278× (от ставки на линию)</div>
+      <div class="reels" id="reels">${'<div class="r"></div>'.repeat(9)}</div>
+      <div class="payline">Вишня ×3 — ×0.85 · Лимон ×3 — ×1.7 · Колокол ×3 — ×4.4<br>Звезда ×3 — ×22 · Алмаз ×3 — ×75 · Семёрка ×3 — ×280 (от ставки на линию)</div>
       <div class="barbar">${moneyInput('sbet', 100)}
         <button class="btn primary" id="spin">Крутить</button>
       </div>
@@ -474,12 +512,13 @@ RENDERERS.slots = (stage) => {
       const d = await api('/play', { game: 'slots', bet });
       setTimeout(() => {
         reels.classList.remove('spin');
-        $$('.r span', reels).forEach((s, i) => { s.textContent = d.detail.grid[i]; });
         $$('.r', reels).forEach((r, i) => {
+          r.innerHTML = symSvg(d.detail.grid[i]);
           const inWin = (d.detail.lines || []).some((l) => l.line.includes(i));
           r.style.background = inWin ? 'linear-gradient(140deg,#3a2c08,#2a2008)' : '';
         });
-        if (d.payout > 0) showResult(stage, `Выигрыш ${fmt(d.payout)} 🪙 (×${d.mult})`, 'win');
+        if (d.payout > bet) showResult(stage, `Выигрыш ${coins(d.payout)} (×${d.mult})`, 'win');
+        else if (d.payout > 0) showResult(stage, `Мелкий возврат: ${coins(d.payout)} (×${d.mult})`, 'push');
         else showResult(stage, 'Мимо. Попробуй ещё!', 'lose');
         setBal(d.coins);
         btn.disabled = false;
@@ -498,10 +537,10 @@ RENDERERS.roulette = (stage) => {
   const nums = Array.from({ length: 36 }, (_, i) => i + 1).map((n) =>
     `<button data-type="number" data-value="${n}" class="${RED_NUMS.has(n) ? 'red' : 'black'}">${n}</button>`).join('');
   stage.innerHTML = `
-    <div class="ghead"><h2>🎡 Рулетка</h2><span class="tag">европейская · 37 лунок</span></div>
+    <div class="ghead"><h2>${icon('roulette')}Рулетка</h2><span class="tag">европейская · 37 лунок</span></div>
     <div class="rt">
       <div class="ball" id="rball">—</div>
-      <button class="outside" data-type="number" data-value="0" style="padding:10px;border-radius:9px;background:#0d3a2a;border:1px solid #1d6a4a;font-weight:800">0</button>
+      <button class="rnum0" data-type="number" data-value="0">0</button>
       <div class="rgrid">${nums}</div>
       <div class="outside">
         <button data-type="red">Красное ×2</button>
@@ -527,7 +566,7 @@ RENDERERS.roulette = (stage) => {
       const d = await api('/play', { game: 'roulette', bet, type, value });
       const n = d.detail.number;
       $('#rball', stage).innerHTML = `<span style="color:${n === 0 ? '#38d17c' : RED_NUMS.has(n) ? '#ff6b85' : '#9fb3cc'}">${n}</span>`;
-      showResult(stage, d.payout > 0 ? `Ставка сыграла: +${fmt(d.payout)} 🪙` : `Выпало ${n} — ставка проиграла`, d.payout > 0 ? 'win' : 'lose');
+      showResult(stage, d.payout > 0 ? `Ставка сыграла: +${coins(d.payout)}` : `Выпало ${n} — ставка проиграла`, d.payout > 0 ? 'win' : 'lose');
       setBal(d.coins);
     } catch (e) { showResult(stage, e.message, 'lose'); }
   }));
@@ -538,7 +577,7 @@ store.bj = null;
 
 RENDERERS.blackjack = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>🃏 Блэкджек</h2><span class="tag">6 колод · дилер стоит на 17 · BJ платит 3:2</span></div>
+    <div class="ghead"><h2>${icon('blackjack')}Блэкджек</h2><span class="tag">6 колод · дилер стоит на 17 · BJ платит 3:2</span></div>
     <div style="display:grid;gap:12px">
       <div class="hand"><div class="lbl">Дилер <span id="dscore"></span></div><div class="cards" id="dcards"></div></div>
       <div class="hand"><div class="lbl">Вы <span id="pscore"></span></div><div class="cards" id="pcards"></div></div>
@@ -610,13 +649,13 @@ function bjResult(stage, d) {
   };
   const reason = d.detail && d.detail.reason;
   const cls = d.profit > 0 ? 'win' : d.profit === 0 ? 'push' : 'lose';
-  showResult(stage, (reasons[reason] || 'Раздача окончена') + (d.payout ? ` · +${fmt(d.payout)} 🪙` : ''), cls);
+  showResult(stage, (reasons[reason] || 'Раздача окончена') + (d.payout ? ` · +${coins(d.payout)}` : ''), cls);
 }
 
 /* ================================= КОСТИ ================================= */
 RENDERERS.dice = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>🎲 Кости</h2><span class="tag">выплата до ×49.5 · RTP 99%</span></div>
+    <div class="ghead"><h2>${icon('dice')}Кости</h2><span class="tag">выплата до ×49.5 · RTP 99%</span></div>
     <div class="dice-wrap">
       <div class="track" id="dtrack"><div class="fill"></div><div class="mark" id="dmark"></div><div class="res" id="dres" style="display:none"></div></div>
       <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
@@ -657,7 +696,7 @@ RENDERERS.dice = (stage) => {
       const res = $('#dres', stage);
       res.style.display = 'block';
       res.style.left = Math.min(98, roll) + '%';
-      showResult(stage, d.payout > 0 ? `Выпало ${roll} — +${fmt(d.payout)} 🪙 (×${d.mult})` : `Выпало ${roll} — мимо`, d.payout > 0 ? 'win' : 'lose');
+      showResult(stage, d.payout > 0 ? `Выпало ${roll} — +${coins(d.payout)} (×${d.mult})` : `Выпало ${roll} — мимо`, d.payout > 0 ? 'win' : 'lose');
       setBal(d.coins);
     } catch (e) { showResult(stage, e.message, 'lose'); }
   });
@@ -666,7 +705,7 @@ RENDERERS.dice = (stage) => {
 /* ================================ ПЛИНКО ================================= */
 RENDERERS.plinko = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>🔻 Плинко</h2><span class="tag">RTP ~99%</span></div>
+    <div class="ghead"><h2>${icon('plinko')}Плинко</h2><span class="tag">RTP ~99%</span></div>
     <div style="display:grid;gap:12px">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <select id="prows"><option value="8">8 рядов</option><option value="12" selected>12 рядов</option><option value="16">16 рядов</option></select>
@@ -700,7 +739,7 @@ RENDERERS.plinko = (stage) => {
     try {
       const d = await api('/play', { game: 'plinko', bet, rows: $('#prows', stage).value, risk: $('#prisk', stage).value });
       paint(d.detail.bucket);
-      showResult(stage, d.payout > 0 ? `×${d.detail.mult} — +${fmt(d.payout)} 🪙` : `×0.2 — не повезло`, d.payout > bet ? 'win' : 'lose');
+      showResult(stage, d.payout > 0 ? `×${d.detail.mult} — +${coins(d.payout)}` : 'Множитель ниже ставки — не повезло', d.payout > bet ? 'win' : 'lose');
       setBal(d.coins);
     } catch (e) { showResult(stage, e.message, 'lose'); }
   });
@@ -711,7 +750,7 @@ store.mines = { active: false, picked: [], mult: 1, bet: 0, mines: 3 };
 
 RENDERERS.mines = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>💣 Мины</h2><span class="tag">5×5 · выплата растёт с каждой клеткой</span></div>
+    <div class="ghead"><h2>${icon('mines')}Мины</h2><span class="tag">5×5 · выплата растёт с каждой клеткой</span></div>
     <div style="display:grid;gap:12px">
       <div class="mines-grid" id="mgrid">${Array.from({ length: 25 }, (_, i) => `<button data-cell="${i}" disabled>·</button>`).join('')}</div>
       <div class="barbar">
@@ -731,7 +770,7 @@ RENDERERS.mines = (stage) => {
 
   const reset = () => {
     store.mines = { active: false, picked: [], mult: 1, bet: 0, mines: 3 };
-    cells().forEach((b) => { b.disabled = true; b.className = ''; b.textContent = '·'; });
+    cells().forEach((b) => { b.disabled = true; b.className = ''; b.textContent = ''; });
     $('#mstart', stage).disabled = false;
     $('#mcash', stage).disabled = true;
     $('#mcash', stage).textContent = 'Забрать';
@@ -742,7 +781,7 @@ RENDERERS.mines = (stage) => {
       const bet = getBet(stage, 'mbet');
       const d = await api('/mines/start', { bet, mines: Number($('#mcount', stage).value) });
       store.mines = { active: true, picked: [], mult: 1, bet: d.bet, mines: d.mines };
-      cells().forEach((b) => { b.disabled = false; b.className = ''; b.textContent = '?'; });
+      cells().forEach((b) => { b.disabled = false; b.className = ''; b.textContent = ''; });
       $('#mstart', stage).disabled = true;
       setBal(d.coins);
       showResult(stage, 'Игра началась — открывай клетки', '');
@@ -757,23 +796,23 @@ RENDERERS.mines = (stage) => {
       const d = await api('/mines/pick', { cell });
       if (d.boom) {
         store.mines.active = false;
-        cells().forEach((x) => { x.disabled = true; x.textContent = '·'; });
-        d.layout.forEach((i) => { cells()[i].className = 'boom'; cells()[i].textContent = '💣'; });
-        b.className = 'boom'; b.textContent = '💥';
+        cells().forEach((x) => { x.disabled = true; x.innerHTML = ''; });
+        d.layout.forEach((i) => { cells()[i].className = 'boom'; cells()[i].innerHTML = SVG_BOMB; });
+        b.className = 'boom'; b.innerHTML = SVG_BOMB;
         showResult(stage, 'Взрыв! Ставка потеряна', 'lose');
         $('#mcash', stage).disabled = true;
         $('#mstart', stage).disabled = false;
       } else {
-        b.className = 'safe'; b.textContent = '💎';
+        b.className = 'safe'; b.innerHTML = SVG_DIAMOND;
         store.mines.picked = d.picked;
         store.mines.mult = d.mult;
-        $('#mcash', stage).textContent = `Забрать ${d.mult.toFixed(2)}× (${fmt(Math.floor(store.mines.bet * d.mult))} 🪙)`;
+        $('#mcash', stage).textContent = `Забрать ${d.mult.toFixed(2)}× (${coins(Math.floor(store.mines.bet * d.mult))})`;
         $('#mcash', stage).disabled = false;
         if (d.done) {
           store.mines.active = false;
           cells().forEach((x) => { x.disabled = true; });
-          d.layout.forEach((i) => { if (!d.picked.includes(i)) { cells()[i].className = 'boom'; cells()[i].textContent = '💣'; } });
-          showResult(stage, `Все клетки! +${fmt(d.payout)} 🪙 (×${d.mult})`, 'win');
+          d.layout.forEach((i) => { if (!d.picked.includes(i)) { cells()[i].className = 'boom'; cells()[i].innerHTML = SVG_BOMB; } });
+          showResult(stage, `Все клетки! +${coins(d.payout)} (×${d.mult})`, 'win');
           setBal(d.coins);
           $('#mcash', stage).disabled = true;
           $('#mstart', stage).disabled = false;
@@ -786,9 +825,9 @@ RENDERERS.mines = (stage) => {
     try {
       const d = await api('/mines/cashout', {});
       cells().forEach((x) => { x.disabled = true; });
-      d.layout.forEach((i) => { if (!d.picked.includes(i)) { cells()[i].className = 'boom'; cells()[i].textContent = '💣'; } });
+      d.layout.forEach((i) => { if (!d.picked.includes(i)) { cells()[i].className = 'boom'; cells()[i].innerHTML = SVG_BOMB; } });
       store.mines.active = false;
-      showResult(stage, `Забрано ${fmt(d.payout)} 🪙 (×${d.mult})`, 'win');
+      showResult(stage, `Забрано ${coins(d.payout)} (×${d.mult})`, 'win');
       setBal(d.coins);
       $('#mcash', stage).disabled = true;
       $('#mstart', stage).disabled = false;
@@ -801,10 +840,10 @@ RENDERERS.mines = (stage) => {
 /* ================================ КОЛЕСО ================================= */
 RENDERERS.wheel = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>☸️ Колесо</h2><span class="tag">до ×25 · RTP 96%</span></div>
+    <div class="ghead"><h2>${icon('wheel')}Колесо</h2><span class="tag">до ×25 · RTP 96%</span></div>
     <div style="display:grid;gap:14px;justify-items:center">
       <div class="wheelbox">
-        <div class="pin">▼</div>
+        <div class="pin">${icon('bolt')}</div>
         <div class="w" id="wheel"></div>
       </div>
       <div class="barbar" style="justify-content:center">${moneyInput('wbet', 100)}<button class="btn primary" id="wspin">Крутить</button></div>
@@ -828,7 +867,7 @@ RENDERERS.wheel = (stage) => {
       angle += 360 * 4 + (360 / segs) * (1 + Math.floor(Math.random() * segs));
       w.style.transform = `rotate(${angle}deg)`;
       setTimeout(() => {
-        showResult(stage, d.payout > 0 ? `×${d.detail.mult} — +${fmt(d.payout)} 🪙` : 'Пустой сектор — ставка сгорела', d.payout > 0 ? 'win' : 'lose');
+        showResult(stage, d.payout > 0 ? `×${d.detail.mult} — +${coins(d.payout)}` : 'Пустой сектор — ставка сгорела', d.payout > 0 ? 'win' : 'lose');
       }, 1600);
       setBal(d.coins);
     } catch (e) { showResult(stage, e.message, 'lose'); }
@@ -838,7 +877,7 @@ RENDERERS.wheel = (stage) => {
 /* ================================= КЕНО ================================== */
 RENDERERS.keno = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>🔢 Кено</h2><span class="tag">выбери до 10 чисел · 80 шаров</span></div>
+    <div class="ghead"><h2>${icon('keno')}Кено</h2><span class="tag">выбери до 10 чисел · 80 шаров</span></div>
     <div style="display:grid;gap:12px">
       <div class="keno-grid" id="kgrid">${Array.from({ length: 80 }, (_, i) => `<button data-n="${i + 1}">${i + 1}</button>`).join('')}</div>
       <div class="barbar">${moneyInput('kbet', 100)}
@@ -880,7 +919,7 @@ RENDERERS.keno = (stage) => {
         else if (drawn.has(n)) b.className = 'miss';
       });
       showResult(stage,
-        d.detail.hits ? `${d.detail.hits} совпадений — +${fmt(d.payout)} 🪙 (×${d.detail.mult})` : 'Ни одного совпадения',
+        d.detail.hits ? `${d.detail.hits} совпадений — +${coins(d.payout)} (×${d.detail.mult})` : 'Ни одного совпадения',
         d.payout > 0 ? 'win' : 'lose');
       setBal(d.coins);
     } catch (e) { showResult(stage, e.message, 'lose'); }
@@ -890,7 +929,7 @@ RENDERERS.keno = (stage) => {
 /* =============================== ХАЙ-ЛОУ ================================= */
 RENDERERS.hilo = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>🔼 Хай-Лоу</h2><span class="tag">угадай, будет ли следующая карта выше · ×1.95</span></div>
+    <div class="ghead"><h2>${icon('hilo')}Хай-Лоу</h2><span class="tag">угадай, будет ли следующая карта выше · ×1.95</span></div>
     <div style="display:grid;gap:14px;justify-items:center">
       <div class="cards" id="hcards"></div>
       <div class="barbar" style="justify-content:center">
@@ -909,7 +948,7 @@ RENDERERS.hilo = (stage) => {
       const d = await api('/play', { game: 'hilo', bet, guess });
       $('#hcards', stage).innerHTML = card(d.detail.cur.rank, d.detail.cur.suit) +
         '<div style="color:#8fa3bf;padding:0 6px;align-self:center">→</div>' + card(d.detail.next.rank, d.detail.next.suit);
-      showResult(stage, d.payout > 0 ? `Верно! +${fmt(d.payout)} 🪙` : 'Не угадал — ставка проиграла', d.payout > 0 ? 'win' : 'lose');
+      showResult(stage, d.payout > 0 ? `Верно! +${coins(d.payout)}` : 'Не угадал — ставка проиграла', d.payout > 0 ? 'win' : 'lose');
       setBal(d.coins);
     } catch (e) { showResult(stage, e.message, 'lose'); }
   };
@@ -920,10 +959,10 @@ RENDERERS.hilo = (stage) => {
 /* =============================== МОНЕТКА ================================= */
 RENDERERS.coinflip = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>🪙 Монетка</h2><span class="tag">×1.96</span></div>
+    <div class="ghead"><h2>${icon('coinflip')}Монетка</h2><span class="tag">×1.96</span></div>
     <div style="display:grid;gap:14px;justify-items:center">
       <div id="coin" style="width:110px;height:110px;border-radius:50%;display:grid;place-items:center;font-size:44px;
-        background:radial-gradient(circle at 35% 30%,#ffd66b,#c98a00);color:#3a2600;box-shadow:0 10px 30px rgba(255,176,32,.25)">🪙</div>
+        background:radial-gradient(circle at 35% 30%,#ffd66b,#c98a00);color:#3a2600;box-shadow:0 10px 30px rgba(255,176,32,.25)">${icon('coin', 'coinface')}</div>
       <div class="barbar" style="justify-content:center">
         ${moneyInput('cobet', 100)}
         <button class="btn primary" id="coheads">Орёл</button>
@@ -941,8 +980,8 @@ RENDERERS.coinflip = (stage) => {
     try {
       const d = await api('/play', { game: 'coinflip', bet, side });
       setTimeout(() => {
-        coin.textContent = d.detail.face === 'heads' ? '🦅' : '🌗';
-        showResult(stage, d.detail.win ? `Выпал ${d.detail.face === 'heads' ? 'орёл' : 'решка'} — +${fmt(d.payout)} 🪙` : `Выпал ${d.detail.face === 'heads' ? 'орёл' : 'решка'} — мимо`,
+        coin.innerHTML = '<span class="coinlabel">' + (d.detail.face === 'heads' ? 'ОРЁЛ' : 'РЕШКА') + '</span>';
+        showResult(stage, d.detail.win ? `Выпал ${d.detail.face === 'heads' ? 'орёл' : 'решка'} — +${coins(d.payout)}` : `Выпал ${d.detail.face === 'heads' ? 'орёл' : 'решка'} — мимо`,
           d.detail.win ? 'win' : 'lose');
       }, 420);
       setBal(d.coins);
@@ -955,7 +994,7 @@ RENDERERS.coinflip = (stage) => {
 /* ------------------------------- PvP-дуэли -------------------------------- */
 RENDERERS.pvp = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>⚔️ PvP-дуэли</h2><span class="tag">онлайн · монетка 50/50 · победитель забирает всё</span></div>
+    <div class="ghead"><h2>${icon('pvp')}PvP-дуэли</h2><span class="tag">онлайн · монетка 50/50 · победитель забирает всё</span></div>
     <div style="display:grid;gap:14px">
       <div class="barbar" style="border-top:0;padding-top:0;margin-top:0">
         ${moneyInput('vbet', 100)}
@@ -973,7 +1012,7 @@ RENDERERS.pvp = (stage) => {
     if (!store.ws || store.ws.readyState !== 1) return toast('Нет соединения', 'err');
     const amount = getBet(stage, 'vbet');
     store.ws.send(JSON.stringify({ t: 'pvp_create', amount }));
-    toast('Дуэль на ' + fmt(amount) + ' 🪙 создана');
+    toast('Дуэль на ' + coins(amount) + ' создана');
   });
   renderRooms();
 };
@@ -984,7 +1023,7 @@ function renderRooms() {
   box.innerHTML = store.rooms.length ? store.rooms.map((r) => `
     <div class="pvp-room">
       <b>${esc(r.nick)}</b>
-      <span style="color:var(--amber)">${fmt(r.amount)} 🪙</span>
+      <span style="color:var(--amber)">${coins(r.amount)}</span>
       <span style="color:#8fa3bf;font-size:12px">${r.side === 'heads' ? 'орёл' : 'решка'}</span>
       <button class="btn" data-join="${r.id}">Принять</button>
     </div>`).join('') : '<div style="color:#8fa3bf;font-size:12.5px">Открытых дуэлей нет — создай свою</div>';
