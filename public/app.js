@@ -384,9 +384,16 @@ function crashCanvas() {
 }
 
 function drawCrash(mult, crashed) {
-  const ctx = crashCanvas();
+  const c = $('#crashCanvas');
+  if (!c) return;
+  const rect = c.getBoundingClientRect ? c.getBoundingClientRect() : { width: 0, height: 0 };
+  const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+  const W = Math.max(320, Math.round((rect.width || 600) * dpr));
+  const H = Math.max(120, Math.round((rect.height || 150) * dpr));
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  let ctx = null;
+  try { ctx = c.getContext('2d'); } catch (e) { ctx = null; }
   if (!ctx) return;
-  const W = ctx.canvas.width, H = ctx.canvas.height;
   ctx.clearRect(0, 0, W, H);
   ctx.strokeStyle = '#16233a'; ctx.lineWidth = 1;
   for (let i = 1; i < 5; i++) {
@@ -421,20 +428,24 @@ function paintCrashStatic() {
     disp.className = 'disp won';
     $('#crashMeta').textContent = 'Раунд идёт — заберите до взрыва';
     $('#cBet').disabled = true;
+    $('#cBet').textContent = 'Поставить';
     $('#cCash').disabled = !store.crashBet;
   } else if (cr.phase === 'busted') {
     disp.className = 'disp lost';
     disp.textContent = Number(cr.crashAt || 0).toFixed(2) + 'x';
     $('#crashMeta').textContent = 'Лопнуло! Следующий раунд через пару секунд';
     $('#cBet').disabled = true;
+    $('#cBet').textContent = 'Поставить';
     $('#cCash').disabled = true;
   } else {
     disp.className = 'disp';
     disp.textContent = '1.00x';
     const left = cr.endsAt ? Math.max(0, Math.ceil((cr.endsAt - Date.now()) / 1000)) : 0;
     $('#crashMeta').textContent = `Ставки открыты — ${left} с`;
-    $('#cBet').disabled = false;
+    $('#cBet').disabled = !!store.crashBet;
+    $('#cBet').textContent = store.crashBet ? 'Ставка принята' : 'Поставить';
     $('#cCash').disabled = true;
+    $('#cCash').textContent = 'Забрать';
   }
   paintCrashBets();
   drawCrash(1, false);

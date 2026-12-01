@@ -321,3 +321,12 @@ tr.me td{background:#1a1508}
 /* ------------------------- монета в «Монетке» ---------------------------- */
 .coinface{width:46px;height:46px;stroke-width:1.7}
 .coinlabel{font-size:15px;font-weight:900;letter-spacing:.5px;color:#3a2600}
+
+/* -------------------------------- тосты ---------------------------------- */
+#toasts{
+  position:fixed;left:50%;bottom:calc(20px + var(--safe-b));transform:translateX(-50%);
+  display:grid;gap:8px;z-index:99;width:min(92vw,420px);pointer-events:none;
+}
+@media (max-width:1080px){ #toasts{bottom:calc(84px + var(--safe-b))} }
+#toasts>div{animation:toastin .18s ease-out}
+@keyframes toastin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
