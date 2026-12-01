@@ -332,9 +332,17 @@ function showResult(root, text, cls) {
   el.textContent = text;
 }
 
+const SUIT_SVG = {
+  '♠': '<path d="M12 2c3.2 4 7 5.6 7 9a4 4 0 01-6.4 3.2c.3 2 1.3 3.6 2.8 4.8H8.6c1.5-1.2 2.5-2.8 2.8-4.8A4 4 0 015 11c0-3.4 3.8-5 7-9z"/>',
+  '♥': '<path d="M12 21.2S3.6 15.8 3.6 10.6A4.9 4.9 0 0112 7a4.9 4.9 0 018.4 3.6c0 5.2-8.4 10.6-8.4 10.6z"/>',
+  '♦': '<path d="M12 2.2l7.2 9.8L12 21.8 4.8 12z"/>',
+  '♣': '<path d="M12 2a4 4 0 013.3 6.3A3.7 3.7 0 1119 14.2a3.7 3.7 0 01-5.1-.3c.3 2 1.2 3.6 2.7 4.7H7.4c1.5-1.1 2.4-2.7 2.7-4.7a3.7 3.7 0 01-5.1.3A3.7 3.7 0 018.7 8.3 4 4 0 0112 2z"/>',
+};
+
 function card(v, suit) {
   const red = suit === '♥' || suit === '♦';
-  return `<div class="pcard ${red ? 'red' : ''}"><div>${v}<div style="font-size:16px">${suit}</div></div></div>`;
+  return `<div class="pcard ${red ? 'red' : ''}"><span class="rank">${v}</span>` +
+    `<svg class="suit" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${SUIT_SVG[suit] || ''}</svg></div>`;
 }
 
 /* ================================= CRASH ================================= */

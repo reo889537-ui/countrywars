@@ -330,3 +330,9 @@ tr.me td{background:#1a1508}
 @media (max-width:1080px){ #toasts{bottom:calc(84px + var(--safe-b))} }
 #toasts>div{animation:toastin .18s ease-out}
 @keyframes toastin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ------------------------------- карты: масти ---------------------------- */
+.pcard{display:grid;justify-items:center;align-content:center;gap:2px;line-height:1}
+.pcard .rank{font-size:17px;font-weight:800}
+.pcard .suit{width:20px;height:20px;opacity:.95}
+@media (max-width:760px){ .pcard .rank{font-size:15px} .pcard .suit{width:18px;height:18px} }
