@@ -12,7 +12,11 @@ const auth = require('./auth');
 const G = require('./games');
 const live = require('./live');
 
+const fs = require('fs');
+const crypto = require('crypto');
+
 const PORT = process.env.PORT || 10000;
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MIN_BET = 10;
 const MAX_BET = 500000;
 const START_BONUS = 5000;
@@ -89,6 +93,7 @@ function authMiddleware(req, res, next) {
 
 /* ----------------------------- лимит запросов ----------------------------- */
 const hits = new Map();
+app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 app.use('/api', (req, res, next) => {
   const key = req.ip || 'x';
   const now = Date.now();
@@ -339,8 +344,41 @@ let liveApi = { bigWin: () => {} };
 /* ------------------------------ статика + WS ------------------------------ */
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Неизвестный метод API' }));
-app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
-app.get('*', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'index.html')));
+
+/* --------------- кеширование: HTML всегда свежий ------------------------- */
+const BUILD = (() => {
+  try {
+    const h = crypto.createHash('sha1');
+    for (const f of ['app.js', 'style.css']) h.update(fs.readFileSync(path.join(PUBLIC_DIR, f)));
+    return h.digest('hex').slice(0, 10);
+  } catch (e) {
+    return String(Date.now());
+  }
+})();
+
+let indexHtmlCache = null;
+function indexHtml() {
+  if (!indexHtmlCache) {
+    indexHtmlCache = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8')
+      .replace(/__ASSET_V__/g, BUILD);
+  }
+  return indexHtmlCache;
+}
+
+app.use(express.static(PUBLIC_DIR, {
+  index: false,
+  setHeaders(res, filePath) {
+    if (/\.(js|css)$/.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    else if (/\.html$/.test(filePath)) res.setHeader('Cache-Control', 'no-store');
+  },
+}));
+
+app.get('*', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, must-revalidate');
+  res.type('html').send(indexHtml());
+});
+
+console.log('[build] assets:', BUILD);
 
 const server = http.createServer(app);
 
