@@ -72,29 +72,29 @@ function slots(bet) {
 /* =============================== РУЛЕТКА ================================= */
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
-function roulette(bet, type, value) {
-  const n = ri(37);
-  let payout = 0;
-  let hit = false;
+const ROULETTE_TYPES = new Set(['number', 'red', 'black', 'even', 'odd', 'low', 'high', 'dozen', 'column']);
+
+/** множитель выплаты (включая возврат ставки) для конкретного исхода */
+function rouletteResolve(type, value, n) {
   switch (type) {
-    case 'number': hit = n === Number(value); payout = bet * 36; break;
-    case 'red': hit = n !== 0 && RED.has(n); payout = bet * 2; break;
-    case 'black': hit = n !== 0 && !RED.has(n); payout = bet * 2; break;
-    case 'even': hit = n !== 0 && n % 2 === 0; payout = bet * 2; break;
-    case 'odd': hit = n !== 0 && n % 2 === 1; payout = bet * 2; break;
-    case 'low': hit = n >= 1 && n <= 18; payout = bet * 2; break;
-    case 'high': hit = n >= 19 && n <= 36; payout = bet * 2; break;
-    case 'dozen': {
-      const d = Number(value); // 1..3
-      hit = n !== 0 && Math.ceil(n / 12) === d; payout = bet * 3; break;
-    }
-    case 'column': {
-      const c = Number(value); // 1..3
-      hit = n !== 0 && ((n - 1) % 3) + 1 === c; payout = bet * 3; break;
-    }
-    default: throw new Error('bad roulette bet');
+    case 'number': return n === Number(value) ? 36 : 0;
+    case 'red': return n !== 0 && RED.has(n) ? 2 : 0;
+    case 'black': return n !== 0 && !RED.has(n) ? 2 : 0;
+    case 'even': return n !== 0 && n % 2 === 0 ? 2 : 0;
+    case 'odd': return n !== 0 && n % 2 === 1 ? 2 : 0;
+    case 'low': return n >= 1 && n <= 18 ? 2 : 0;
+    case 'high': return n >= 19 && n <= 36 ? 2 : 0;
+    case 'dozen': return n !== 0 && Math.ceil(n / 12) === Number(value) ? 3 : 0;
+    case 'column': return n !== 0 && ((n - 1) % 3) + 1 === Number(value) ? 3 : 0;
+    default: return 0;
   }
-  return { payout: hit ? round2(payout) : 0, detail: { number: n, red: RED.has(n), hit } };
+}
+
+function roulette(bet, type, value) {
+  if (!ROULETTE_TYPES.has(type)) throw new Error('bad roulette bet');
+  const n = ri(37);
+  const mult = rouletteResolve(type, value, n);
+  return { payout: round2(bet * mult), detail: { number: n, red: RED.has(n), mult, hit: mult > 0 } };
 }
 
 /* ================================ КОСТИ ================================== */
@@ -236,7 +236,7 @@ function handValue(cards) {
 }
 
 module.exports = {
-  slots, roulette, dice, plinko, wheel, keno, hilo, coinflip,
+  slots, roulette, rouletteResolve, ROULETTE_TYPES, RED, dice, plinko, wheel, keno, hilo, coinflip,
   minesMult, minesLayout, newShoe, handValue, drawCard,
   PLINKO, KENO_PAY, SLOT_PAY3, SLOT_SYMBOLS, WHEEL, LINES,
   round2, ri, rf,

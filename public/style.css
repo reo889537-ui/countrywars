@@ -336,3 +336,154 @@ tr.me td{background:#1a1508}
 .pcard .rank{font-size:17px;font-weight:800}
 .pcard .suit{width:20px;height:20px;opacity:.95}
 @media (max-width:760px){ .pcard .rank{font-size:15px} .pcard .suit{width:18px;height:18px} }
+
+/* ======================= рулетка: колесо и стол ========================= */
+.rt{display:grid;gap:12px}
+.rt-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.rt-info{display:grid;gap:8px;align-content:center;min-width:0}
+.rt-last{font-size:16px;font-weight:800;color:var(--text)}
+.rt-hint{font-size:12px;color:var(--muted);line-height:1.45;max-width:340px}
+
+.wheel-wrap{position:relative;width:clamp(184px,40vw,232px);aspect-ratio:1;flex:0 0 auto}
+.wheel{
+  position:absolute;inset:0;border-radius:50%;
+  border:7px solid #2b2112;
+  box-shadow:0 0 0 2px #10161f, inset 0 0 46px rgba(0,0,0,.65), 0 18px 40px rgba(0,0,0,.5);
+  transition:transform 4s cubic-bezier(.15,.85,.2,1);
+  will-change:transform;
+}
+.wheel-ring{
+  position:absolute;inset:27%;border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,#2c3648,#0d1521);
+  border:1px solid #3a4964;box-shadow:inset 0 0 22px rgba(0,0,0,.8);
+}
+.wheel-ball{
+  position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#fff,#c3cedd);
+  box-shadow:0 0 12px rgba(255,255,255,.75);z-index:4;
+  transform:rotate(0deg) translateY(-84px);
+}
+.wheel-pointer{
+  position:absolute;left:50%;top:-9px;transform:translateX(-50%);width:0;height:0;
+  border-left:8px solid transparent;border-right:8px solid transparent;border-top:13px solid var(--amber);
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.6));z-index:6;
+}
+.wheel-hub{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:36%;height:36%;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 38% 30%,#1e2839,#0a111c);
+  border:1px solid #34425b;color:var(--text);
+  font-weight:900;font-size:clamp(17px,3.8vw,24px);z-index:5;
+  transition:color .2s, box-shadow .3s;
+}
+.wheel-hub.red{color:#ff8fa3;box-shadow:0 0 24px rgba(198,43,69,.4)}
+.wheel-hub.black{color:#c9d6e8}
+.wheel-hub.green{color:#5ce0a4;box-shadow:0 0 24px rgba(31,157,99,.45)}
+
+.rt-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.rt-board{
+  display:grid;grid-template-columns:44px minmax(0,1fr) 46px;grid-template-rows:repeat(3,38px);
+  gap:4px;min-width:520px;
+}
+.rt-nums{
+  grid-column:2;grid-row:1/4;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+  grid-template-rows:repeat(3,1fr);gap:4px;grid-auto-flow:column;
+}
+.rt-cols{grid-column:3;grid-row:1/4;display:grid;grid-template-rows:repeat(3,1fr);gap:4px}
+.rt-board-sub{min-width:520px;display:grid;gap:4px;padding:4px 46px 0 44px}
+.rt-dozens{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.rt-outside{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+
+.cell{
+  position:relative;display:grid;place-items:center;border-radius:7px;font-weight:800;font-size:13px;
+  background:#182231;border:1px solid #263349;color:#e6edf7;
+  transition:background .15s, transform .08s, box-shadow .15s;
+}
+.cell:hover{background:#202c3f}
+.cell:active{transform:scale(.97)}
+.cell.red{background:linear-gradient(180deg,#ab2340,#8b1b2f);border-color:#c53a54}
+.cell.red:hover{background:linear-gradient(180deg,#bd2848,#9a1e34)}
+.cell.black{background:linear-gradient(180deg,#1b2434,#141c28);border-color:#2a3a52}
+.cell.black:hover{background:linear-gradient(180deg,#232f42,#18212f)}
+.cell.zero{grid-row:1/4;grid-column:1;background:linear-gradient(180deg,#1a7a4e,#116041);border-color:#25a06a;font-size:16px}
+.cell.zero:hover{background:linear-gradient(180deg,#1f8f5b,#137049)}
+.cell.col{font-size:11px;letter-spacing:.5px;color:#b9c8dc}
+.cell.wide{height:34px;font-size:11.5px;letter-spacing:.4px}
+.rt-outside .red{background:linear-gradient(180deg,#ab2340,#8b1b2f);border-color:#c53a54}
+.rt-outside .black{background:linear-gradient(180deg,#1b2434,#141c28);border-color:#2a3a52}
+.cell.has{box-shadow:inset 0 0 0 1px #ffcf6b}
+.chipmark{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  min-width:26px;padding:2px 5px;border-radius:999px;white-space:nowrap;pointer-events:none;
+  background:radial-gradient(circle at 34% 30%,#ffe08a,#e09a12);color:#241a00;
+  font-size:9.5px;font-weight:900;box-shadow:0 2px 7px rgba(0,0,0,.5);
+}
+.rt-hist{display:flex;gap:5px;flex-wrap:wrap;min-height:26px}
+.rnum{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800}
+.rnum.red{background:#a8223a}.rnum.black{background:#242f41}.rnum.green{background:#1a7a4e}
+.rt-empty{color:#6d809b;font-size:12px}
+
+/* ============================ монетка 3D ================================= */
+.coin-wrap{display:grid;gap:14px;justify-items:center;padding:6px 0 4px}
+.coin-scene{width:168px;height:168px;display:grid;place-items:center;perspective:900px}
+.coin{
+  position:relative;width:132px;height:132px;transform-style:preserve-3d;
+  transform:rotateY(0deg);transition:transform 1.7s cubic-bezier(.25,.8,.25,1);
+}
+.coin-face{
+  position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;gap:2px;
+  backface-visibility:hidden;color:#3a2600;font-weight:900;letter-spacing:1.2px;font-size:13px;
+  background:radial-gradient(circle at 34% 28%,#ffe79b,#e2a41b 62%,#a97200);
+  border:4px solid #8a5c00;
+  box-shadow:inset 0 0 24px rgba(120,70,0,.55), 0 14px 30px rgba(0,0,0,.45);
+}
+.coin-face.back{transform:rotateY(180deg)}
+.coin-crest{width:44px;height:44px;opacity:.92}
+.coin-scene.tossing{animation:toss 1.7s cubic-bezier(.3,.1,.4,1)}
+@keyframes toss{
+  0%{transform:translateY(0) scale(1)}
+  32%{transform:translateY(-70px) scale(1.04)}
+  66%{transform:translateY(-22px) scale(1)}
+  86%{transform:translateY(-4px) scale(.99)}
+  100%{transform:translateY(0) scale(1)}
+}
+.coin-hist{display:flex;gap:6px;min-height:26px;flex-wrap:wrap;justify-content:center}
+.flip-chip{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:#1b2536;border:1px solid #2a3a52;color:#9fb3cc}
+.flip-chip.heads{color:var(--amber);border-color:#4a3a12}
+.barbar.center{justify-content:center}
+
+/* ============================ общий редизайн ============================= */
+.stage{background:linear-gradient(180deg,#101a29 0%,#0b1220 100%)}
+.ghead h2{font-size:17.5px;letter-spacing:.1px}
+.ghead h2 .ic{
+  width:36px;height:36px;padding:8px;border-radius:12px;box-sizing:border-box;
+  background:linear-gradient(155deg,#1e293b,#141d2b);border:1px solid var(--edge);color:var(--amber);
+}
+.ghead .tag{background:#101d2b;border-color:#1e3448}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.cell:focus-visible,.nav button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.result.win{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.97)}60%{transform:scale(1.02)}100%{transform:none}}
+.card{box-shadow:0 14px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03)}
+.chip.coins{box-shadow:0 0 0 1px rgba(255,176,32,.12), 0 6px 16px rgba(0,0,0,.35)}
+
+@media (max-width:760px){
+  .rt-top{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .rt-hint{max-width:none}
+  .rt-board{min-width:470px;grid-template-columns:38px minmax(0,1fr) 40px;grid-template-rows:repeat(3,36px)}
+  .rt-board-sub{min-width:470px;padding:4px 40px 0 38px}
+  .cell{font-size:12px}
+  .cell.wide{height:32px;font-size:10.5px}
+  .coin-scene{width:150px;height:150px}
+  .coin{width:116px;height:116px}
+  .coin-face{font-size:12px}
+  .coin-crest{width:38px;height:38px}
+}
+
+/* ------------------------------- анимации -------------------------------- */
+.chip.coins.up{animation:balpulse .55s ease-out}
+@keyframes balpulse{
+  0%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,176,32,.45)}
+  45%{transform:scale(1.06);box-shadow:0 0 0 8px rgba(255,176,32,0)}
+  100%{transform:scale(1)}
+}

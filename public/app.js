@@ -120,9 +120,16 @@ function logout() {
 
 /* ------------------------------- приложение ------------------------------- */
 function setBal(coins) {
+  const prev = store.user ? store.user.coins : 0;
   if (store.user) store.user.coins = coins;
   const el = $('#bal span');
   if (el) el.textContent = fmt(coins);
+  const chip = $('#bal');
+  if (chip && coins > prev) {
+    chip.classList.remove('up');
+    void chip.offsetWidth;
+    chip.classList.add('up');
+  }
 }
 
 function updateUser(data) {
@@ -551,45 +558,216 @@ RENDERERS.slots = (stage) => {
 
 /* ================================ РУЛЕТКА ================================ */
 const RED_NUMS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+const WHEEL_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5,
+  24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+const R_STEP = 360 / 37;
+
+store.roulette = { chips: new Map(), lastBets: [], history: [], angle: 0, busy: false };
+
+function wheelGradient() {
+  const stops = WHEEL_ORDER.map((n, i) => {
+    const c = n === 0 ? '#1f9d63' : RED_NUMS.has(n) ? '#c62b45' : '#141c29';
+    return `${c} ${(i * R_STEP).toFixed(2)}deg ${((i + 1) * R_STEP).toFixed(2)}deg`;
+  });
+  return `conic-gradient(from 0deg, ${stops.join(',')})`;
+}
+
+function chipsTotal() {
+  let t = 0;
+  for (const b of store.roulette.chips.values()) t += b.amount;
+  return t;
+}
+
+function paintChips(stage) {
+  $$('[data-k]', stage).forEach((el) => {
+    const b = store.roulette.chips.get(el.dataset.k);
+    let m = el.querySelector('.chipmark');
+    if (!b) {
+      if (m) m.remove();
+      el.classList.remove('has');
+      return;
+    }
+    if (!m) {
+      m = document.createElement('span');
+      m.className = 'chipmark';
+      el.appendChild(m);
+      el.classList.add('has');
+    }
+    m.textContent = fmt(b.amount);
+  });
+  const btn = $('#rspin', stage);
+  if (btn) {
+    const t = chipsTotal();
+    btn.textContent = t ? `Крутить · ${fmt(t)}` : 'Крутить';
+  }
+}
+
+function paintRouletteHistory(stage) {
+  const box = $('#rhist', stage);
+  if (!box) return;
+  box.innerHTML = store.roulette.history.slice(0, 10).map((n) =>
+    `<span class="rnum ${n === 0 ? 'green' : RED_NUMS.has(n) ? 'red' : 'black'}">${n}</span>`).join('') ||
+    '<span class="rt-empty">история пуста</span>';
+}
 
 RENDERERS.roulette = (stage) => {
-  const nums = Array.from({ length: 36 }, (_, i) => i + 1).map((n) =>
-    `<button data-type="number" data-value="${n}" class="${RED_NUMS.has(n) ? 'red' : 'black'}">${n}</button>`).join('');
+  const numCells = [];
+  for (let c = 1; c <= 12; c++) {
+    for (const n of [3 * c, 3 * c - 1, 3 * c - 2]) {
+      numCells.push(`<button class="cell num ${RED_NUMS.has(n) ? 'red' : 'black'}" data-t="number" data-v="${n}" data-k="number:${n}">${n}</button>`);
+    }
+  }
+  const colCells = [3, 2, 1].map((c) =>
+    `<button class="cell col" data-t="column" data-v="${c}" data-k="column:${c}">2:1</button>`).join('');
+  const dozCells = [[1, '1–12'], [2, '13–24'], [3, '25–36']].map(([d, label]) =>
+    `<button class="cell wide" data-t="dozen" data-v="${d}" data-k="dozen:${d}">${label}</button>`).join('');
+  const outCells = [['low', '1–18'], ['even', 'ЧЁТ'], ['red', 'КРАСН'], ['black', 'ЧЁРН'], ['odd', 'НЕЧЁТ'], ['high', '19–36']]
+    .map(([k, label]) => `<button class="cell wide ${k}" data-t="${k}" data-k="${k}">${label}</button>`).join('');
+
   stage.innerHTML = `
     <div class="ghead"><h2>${icon('roulette')}Рулетка</h2><span class="tag">европейская · 37 лунок</span></div>
     <div class="rt">
-      <div class="ball" id="rball">—</div>
-      <button class="rnum0" data-type="number" data-value="0">0</button>
-      <div class="rgrid">${nums}</div>
-      <div class="outside">
-        <button data-type="red">Красное ×2</button>
-        <button data-type="black">Чёрное ×2</button>
-        <button data-type="even">Чёт ×2</button>
-        <button data-type="odd">Нечет ×2</button>
-        <button data-type="low">1–18 ×2</button>
-        <button data-type="high">19–36 ×2</button>
-        <button data-type="dozen" data-value="1">1-я дюжина ×3</button>
-        <button data-type="dozen" data-value="2">2-я дюжина ×3</button>
-        <button data-type="dozen" data-value="3">3-я дюжина ×3</button>
+      <div class="rt-top">
+        <div class="wheel-wrap">
+          <div class="wheel-pointer"></div>
+          <div class="wheel" id="rwheel" style="background:${wheelGradient()}">
+            <div class="wheel-ring"></div>
+          </div>
+          <div class="wheel-ball" id="rball"></div>
+          <div class="wheel-hub" id="rhub">—</div>
+        </div>
+        <div class="rt-info">
+          <div class="rt-last" id="rlast">Поставьте фишки и крутите</div>
+          <div class="rt-hist" id="rhist"></div>
+          <div class="rt-hint">Клик по полю ставит фишку. Можно закрыть несколько полей сразу — выигрыш считает по каждому.</div>
+        </div>
       </div>
-      <div class="barbar">${moneyInput('rbet', 100)}</div>
+
+      <div class="rt-scroll">
+        <div class="rt-board" id="rtable">
+          <button class="cell zero" data-t="number" data-v="0" data-k="number:0">0</button>
+          <div class="rt-nums">${numCells.join('')}</div>
+          <div class="rt-cols">${colCells}</div>
+        </div>
+      </div>
+      <div class="rt-scroll">
+        <div class="rt-board-sub">
+          <div class="rt-dozens">${dozCells}</div>
+          <div class="rt-outside">${outCells}</div>
+        </div>
+      </div>
+
+      <div class="barbar">
+        ${moneyInput('rbet', 100)}
+        <button class="btn primary" id="rspin">Крутить</button>
+        <button class="btn" id="rclear">Сброс</button>
+        <button class="btn" id="rrepeat">Повтор</button>
+      </div>
       <div class="result"></div>
     </div>`;
-  bindQuick(stage);
 
-  $$('[data-type]', stage).forEach((b) => b.addEventListener('click', async () => {
-    const bet = getBet(stage, 'rbet');
-    const type = b.dataset.type;
-    const value = b.dataset.value;
+  bindQuick(stage);
+  paintChips(stage);
+  paintRouletteHistory(stage);
+
+  const place = (ev) => {
+    const el = ev.target.closest('[data-k]');
+    if (!el || store.roulette.busy) return;
+    const chip = getBet(stage, 'rbet');
+    const key = el.dataset.k;
+    const type = el.dataset.t;
+    const value = el.dataset.v === undefined ? null : Number(el.dataset.v);
+    const cur = store.roulette.chips.get(key) || { type, value, amount: 0 };
+    if (store.user && chipsTotal() + chip > store.user.coins) return toast('Недостаточно монет', 'err');
+    cur.amount += chip;
+    store.roulette.chips.set(key, cur);
+    paintChips(stage);
+  };
+  $$('.rt-scroll', stage).forEach((box) => box.addEventListener('click', place));
+
+  $('#rclear', stage).addEventListener('click', () => {
+    store.roulette.chips.clear();
+    paintChips(stage);
+    showResult(stage, '', '');
+    $('#rlast', stage).textContent = 'Ставки сняты';
+  });
+
+  $('#rrepeat', stage).addEventListener('click', () => {
+    if (!store.roulette.lastBets.length) return toast('Повторять пока нечего', 'err');
+    store.roulette.chips.clear();
+    for (const b of store.roulette.lastBets) {
+      store.roulette.chips.set(b.value === null ? b.type : `${b.type}:${b.value}`, { ...b });
+    }
+    paintChips(stage);
+    toast('Прошлая ставка восстановлена');
+  });
+
+  $('#rspin', stage).addEventListener('click', async () => {
+    if (store.roulette.busy) return;
+    const bets = [...store.roulette.chips.values()].map((b) => ({ type: b.type, value: b.value, amount: b.amount }));
+    if (!bets.length) return toast('Сначала поставьте фишки на поле', 'err');
+    store.roulette.busy = true;
     try {
-      const d = await api('/play', { game: 'roulette', bet, type, value });
-      const n = d.detail.number;
-      $('#rball', stage).innerHTML = `<span style="color:${n === 0 ? '#38d17c' : RED_NUMS.has(n) ? '#ff6b85' : '#9fb3cc'}">${n}</span>`;
-      showResult(stage, d.payout > 0 ? `Ставка сыграла: +${coins(d.payout)}` : `Выпало ${n} — ставка проиграла`, d.payout > 0 ? 'win' : 'lose');
+      const d = await api('/roulette/spin', { bets });
+      store.roulette.lastBets = bets;
       setBal(d.coins);
-    } catch (e) { showResult(stage, e.message, 'lose'); }
-  }));
+      $('#rlast', stage).textContent = 'Шарик в игре…';
+      spinWheel(stage, d.number, d);
+    } catch (e) {
+      store.roulette.busy = false;
+      showResult(stage, e.message, 'lose');
+    }
+  });
 };
+
+function spinWheel(stage, n, d) {
+  const wheel = $('#rwheel', stage);
+  const ball = $('#rball', stage);
+  const hub = $('#rhub', stage);
+  if (!wheel) return;
+
+  const idx = WHEEL_ORDER.indexOf(n);
+  const center = (idx + 0.5) * R_STEP;
+  const cur = store.roulette.angle;
+  const delta = ((-center - cur) % 360 + 360) % 360;
+  const target = cur + 360 * 5 + delta;
+  store.roulette.angle = target;
+  wheel.style.transform = `rotate(${target}deg)`;
+
+  if (ball) {
+    ball.style.transition = 'none';
+    ball.style.transform = 'rotate(-480deg) translateY(-108px)';
+    requestAnimationFrame(() => {
+      ball.style.transition = 'transform 4s cubic-bezier(.15,.85,.2,1)';
+      ball.style.transform = 'rotate(-1440deg) translateY(-84px)';
+    });
+  }
+  if (hub) { hub.textContent = '·'; hub.className = 'wheel-hub spinning'; }
+
+  setTimeout(() => {
+    if (hub) {
+      hub.textContent = n;
+      hub.className = 'wheel-hub landed ' + (n === 0 ? 'green' : RED_NUMS.has(n) ? 'red' : 'black');
+    }
+    const won = d.results.filter((r) => r.win);
+    let msg;
+    if (won.length) {
+      const word = won.length === 1 ? 'поле' : (won.length >= 2 && won.length <= 4 ? 'поля' : 'полей');
+      msg = `Выпало ${n} · выигрыш ${coins(d.payout)} (${won.length} ${word})`;
+    } else {
+      msg = `Выпало ${n} · ставки не сыграли`;
+    }
+    showResult(stage, msg, d.payout > 0 ? 'win' : 'lose');
+    $('#rlast', stage).textContent = d.payout > 0 ? `+${coins(d.payout)}` : 'Не в этот раз';
+    store.roulette.history.unshift(n);
+    store.roulette.history = store.roulette.history.slice(0, 20);
+    paintRouletteHistory(stage);
+    store.roulette.chips.clear();
+    paintChips(stage);
+    store.roulette.busy = false;
+    if (d.user) updateUser(d);
+  }, 4100);
+}
 
 /* =============================== БЛЭКДЖЕК ================================ */
 store.bj = null;
@@ -976,38 +1154,88 @@ RENDERERS.hilo = (stage) => {
 };
 
 /* =============================== МОНЕТКА ================================= */
+store.coinflip = { rot: 0, history: [], busy: false };
+
+function paintFlipHistory(stage) {
+  const box = $('#chist', stage);
+  if (!box) return;
+  box.innerHTML = store.coinflip.history.slice(0, 10).map((f) =>
+    `<span class="flip-chip ${f}">${f === 'heads' ? 'О' : 'Р'}</span>`).join('') ||
+    '<span class="rt-empty">ещё не бросали</span>';
+}
+
 RENDERERS.coinflip = (stage) => {
   stage.innerHTML = `
-    <div class="ghead"><h2>${icon('coinflip')}Монетка</h2><span class="tag">×1.96</span></div>
-    <div style="display:grid;gap:14px;justify-items:center">
-      <div id="coin" style="width:110px;height:110px;border-radius:50%;display:grid;place-items:center;font-size:44px;
-        background:radial-gradient(circle at 35% 30%,#ffd66b,#c98a00);color:#3a2600;box-shadow:0 10px 30px rgba(255,176,32,.25)">${icon('coin', 'coinface')}</div>
-      <div class="barbar" style="justify-content:center">
+    <div class="ghead"><h2>${icon('coinflip')}Монетка</h2><span class="tag">×1.96 · 50 на 50</span></div>
+    <div class="coin-wrap">
+      <div class="coin-scene" id="cscene">
+        <div class="coin" id="coin3d">
+          <div class="coin-face front">
+            <svg class="coin-crest" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.4l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.2 6.4 19.4l1.3-6.2L3 8.9l6.3-.7z"/></svg>
+            <span>ОРЁЛ</span>
+          </div>
+          <div class="coin-face back">
+            <svg class="coin-crest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="12" cy="12" r="7.6"/><path d="M12 6.4v11.2M8.6 9.6h5.1a2.4 2.4 0 010 4.8H8.6"/>
+            </svg>
+            <span>РЕШКА</span>
+          </div>
+        </div>
+      </div>
+      <div class="coin-hist" id="chist"></div>
+      <div class="barbar center">
         ${moneyInput('cobet', 100)}
         <button class="btn primary" id="coheads">Орёл</button>
         <button class="btn primary" id="cotails">Решка</button>
       </div>
       <div class="result"></div>
     </div>`;
-  bindQuick(stage);
 
-  const play = async (side) => {
+  bindQuick(stage);
+  paintFlipHistory(stage);
+
+  const flip = async (side) => {
+    if (store.coinflip.busy) return;
+    store.coinflip.busy = true;
     const bet = getBet(stage, 'cobet');
-    const coin = $('#coin', stage);
-    coin.style.transition = 'transform .9s cubic-bezier(.3,1.4,.5,1)';
-    coin.style.transform = 'rotateY(900deg)';
+    const scene = $('#cscene', stage);
+    const coin = $('#coin3d', stage);
+    const buttons = [$('#coheads', stage), $('#cotails', stage)];
+    buttons.forEach((b) => { b.disabled = true; });
+    scene.classList.add('tossing');
+    showResult(stage, 'Монетка в воздухе…', 'push');
+
     try {
       const d = await api('/play', { game: 'coinflip', bet, side });
+      const face = d.detail.face;
+      const faceDeg = face === 'heads' ? 0 : 180;
+      const cur = store.coinflip.rot;
+      const target = cur + 1440 + (((faceDeg - cur) % 360) + 360) % 360;
+      store.coinflip.rot = target;
+      coin.style.transform = `rotateY(${target}deg)`;
+
       setTimeout(() => {
-        coin.innerHTML = '<span class="coinlabel">' + (d.detail.face === 'heads' ? 'ОРЁЛ' : 'РЕШКА') + '</span>';
-        showResult(stage, d.detail.win ? `Выпал ${d.detail.face === 'heads' ? 'орёл' : 'решка'} — +${coins(d.payout)}` : `Выпал ${d.detail.face === 'heads' ? 'орёл' : 'решка'} — мимо`,
-          d.detail.win ? 'win' : 'lose');
-      }, 420);
-      setBal(d.coins);
-    } catch (e) { showResult(stage, e.message, 'lose'); }
+        scene.classList.remove('tossing');
+        const win = d.detail.win;
+        const faceName = face === 'heads' ? 'ОРЁЛ' : 'РЕШКА';
+        showResult(stage, win ? `${faceName} · вы выиграли ${coins(d.payout)}` : `${faceName} · мимо`, win ? 'win' : 'lose');
+        setBal(d.coins);
+        store.coinflip.history.unshift(face);
+        store.coinflip.history = store.coinflip.history.slice(0, 20);
+        paintFlipHistory(stage);
+        store.coinflip.busy = false;
+        buttons.forEach((b) => { b.disabled = false; });
+      }, 1750);
+    } catch (e) {
+      scene.classList.remove('tossing');
+      store.coinflip.busy = false;
+      buttons.forEach((b) => { b.disabled = false; });
+      showResult(stage, e.message, 'lose');
+    }
   };
-  $('#coheads', stage).addEventListener('click', () => play('heads'));
-  $('#cotails', stage).addEventListener('click', () => play('tails'));
+
+  $('#coheads', stage).addEventListener('click', () => flip('heads'));
+  $('#cotails', stage).addEventListener('click', () => flip('tails'));
 };
 
 /* ------------------------------- PvP-дуэли -------------------------------- */

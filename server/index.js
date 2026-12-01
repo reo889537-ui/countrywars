@@ -176,6 +176,45 @@ app.post('/api/play', authMiddleware, (req, res) => {
   res.json({ ...result, user: clean(u) });
 });
 
+/* -------------------------- рулетка: мультиставка -------------------------- */
+
+app.post('/api/roulette/spin', authMiddleware, (req, res) => {
+  const u = req.user;
+  const raw = Array.isArray(req.body.bets) ? req.body.bets.slice(0, 36) : [];
+  if (!raw.length) return res.status(400).json({ error: 'Сделайте хотя бы одну ставку' });
+
+  const bets = [];
+  let total = 0;
+  for (const b of raw) {
+    const type = String(b.type || '');
+    if (!G.ROULETTE_TYPES.has(type)) return res.status(400).json({ error: 'Неизвестное поле ставки' });
+    const amount = Math.floor(Number(b.amount));
+    if (!Number.isFinite(amount) || amount < MIN_BET) return res.status(400).json({ error: `Минимальная ставка на поле — ${MIN_BET}` });
+    let value = null;
+    if (type === 'number') {
+      value = Math.floor(Number(b.value));
+      if (!(value >= 0 && value <= 36)) return res.status(400).json({ error: 'Некорректное число' });
+    } else if (type === 'dozen' || type === 'column') {
+      value = Math.floor(Number(b.value));
+      if (!(value >= 1 && value <= 3)) return res.status(400).json({ error: 'Некорректная группа' });
+    }
+    bets.push({ type, value, amount });
+    total += amount;
+  }
+  if (total > MAX_BET) return res.status(400).json({ error: `Максимум ${MAX_BET} за спин` });
+  if (total > u.coins) return res.status(400).json({ error: 'Недостаточно монет' });
+  if (!takeCoins(u.id, total)) return res.status(400).json({ error: 'Недостаточно монет' });
+
+  const n = G.ri(37);
+  const results = bets.map((b) => {
+    const mult = G.rouletteResolve(b.type, b.value, n);
+    return { ...b, mult, payout: G.round2(b.amount * mult), win: mult > 0 };
+  });
+  const totalPayout = results.reduce((sum, r) => sum + r.payout, 0);
+  const result = settle(u, total, totalPayout, 'roulette', { number: n, bets: results });
+  res.json({ number: n, red: G.RED.has(n), results, ...result });
+});
+
 /* ---------------------------------- мины ---------------------------------- */
 
 const mines = new Map(); // uid -> {bet, mines, layout, picked:Set}
