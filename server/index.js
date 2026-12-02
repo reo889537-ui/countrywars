@@ -375,7 +375,12 @@ app.get('/api/stats', (req, res) => {
   });
 });
 
-app.get('/health', (req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()), users: Object.keys(db.getState().users).length }));
+app.get('/health', (req, res) => res.json({
+  ok: true,
+  uptime: Math.round(process.uptime()),
+  users: Object.keys(db.getState().users).length,
+  storage: db.mode(),
+}));
 
 /* -------------------------------- WS-хук API ------------------------------ */
 let liveApi = { bigWin: () => {} };
@@ -421,16 +426,33 @@ console.log('[build] assets:', BUILD);
 
 const server = http.createServer(app);
 
-liveApi = live.init(server, {
-  byToken: (t) => auth.verifyToken(t),
-  getUser: (uid) => db.findById(uid),
-  takeCoins,
-  addCoins,
-  recordWin,
-  feed: () => db.getState().feed.slice(0, 20),
+async function bootstrap() {
+  await db.init();
+
+  liveApi = live.init(server, {
+    byToken: (t) => auth.verifyToken(t),
+    getUser: (uid) => db.findById(uid),
+    takeCoins,
+    addCoins,
+    recordWin,
+    feed: () => db.getState().feed.slice(0, 20),
+  });
+
+  server.listen(PORT, () => console.log(`CountryWars on :${PORT} (storage: ${db.mode()})`));
+}
+
+bootstrap().catch((e) => {
+  console.error('[fatal] запуск не удался:', e);
+  process.exit(1);
 });
 
-server.listen(PORT, () => console.log(`CountryWars on :${PORT}`));
-
-process.on('SIGTERM', () => { db.flush(); process.exit(0); });
-process.on('SIGINT', () => { db.flush(); process.exit(0); });
+let closing = false;
+function shutdown(sig) {
+  if (closing) return;
+  closing = true;
+  console.log('[stop]', sig, '— сохраняем состояние');
+  const done = () => process.exit(0);
+  Promise.race([db.flushNow(), new Promise((r) => setTimeout(r, 8000))]).then(done, done);
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

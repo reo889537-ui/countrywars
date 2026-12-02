@@ -515,12 +515,37 @@ setInterval(() => {
 }, 500);
 
 /* ================================= СЛОТЫ ================================= */
+const SLOT_CODES = ['CH', 'LM', 'BL', 'ST', 'DM', 'SV'];
+const SLOT_NAMES = { CH: 'Вишня', LM: 'Лимон', BL: 'Колокол', ST: 'Звезда', DM: 'Алмаз', SV: 'Семёрка' };
+const BUILD_TAG = (() => {
+  try {
+    const src = document.currentScript && document.currentScript.src;
+    return (src && new URL(src).searchParams.get('v')) || '1';
+  } catch (e) { return '1'; }
+})();
+const rndCode = () => SLOT_CODES[Math.floor(Math.random() * SLOT_CODES.length)];
+
+function symImg(code) {
+  return `<img class="sym-img" src="/img/sym-${code}.png?v=${BUILD_TAG}" alt="${SLOT_NAMES[code] || ''}" draggable="false">`;
+}
+
+/** пересобирает ленту барабана: прокрутка начинается всегда с нуля */
+function fillStrip(strip, codes) {
+  strip.style.transition = 'none';
+  strip.style.transform = 'translateY(0)';
+  strip.innerHTML = codes.map((c) => `<div class="tile">${symImg(c)}</div>`).join('');
+  void strip.offsetHeight;
+}
+
+const SLOT_TIMING = [1750, 2100, 2450];
+const LINES_ORDER = ['0,1,2', '3,4,5', '6,7,8', '0,4,8', '2,4,6'];
+
 RENDERERS.slots = (stage) => {
   stage.innerHTML = `
     <div class="ghead"><h2>${icon('slots')}Слоты</h2><span class="tag">5 линий · RTP 96%</span></div>
     <div class="slots">
-      <div class="reels" id="reels">${'<div class="r"></div>'.repeat(9)}</div>
-      <div class="payline">Вишня ×3 — ×0.85 · Лимон ×3 — ×1.7 · Колокол ×3 — ×4.4<br>Звезда ×3 — ×22 · Алмаз ×3 — ×75 · Семёрка ×3 — ×280 (от ставки на линию)</div>
+      <div class="reels" id="reels">${'<div class="reel"><div class="strip"></div></div>'.repeat(3)}</div>
+      <div class="payline">Оплачиваются 3 горизонтали и 2 диагонали. Выплаты за три в ряд:<br>вишня ×0.85 · лимон ×1.7 · колокол ×4.4 · звезда ×22 · алмаз ×75 · семёрка ×280<br>(множитель от ставки на линию)</div>
       <div class="barbar">${moneyInput('sbet', 100)}
         <button class="btn primary" id="spin">Крутить</button>
       </div>
@@ -528,31 +553,77 @@ RENDERERS.slots = (stage) => {
     </div>`;
   bindQuick(stage);
   const btn = $('#spin', stage);
-  const reels = $('#reels', stage);
+  const board = $('#reels', stage);
+  const strips = $$('.strip', board);
 
+  strips.forEach((s) => fillStrip(s, Array.from({ length: 3 }, rndCode)));
+
+  let busy = false;
   btn.addEventListener('click', async () => {
+    if (busy) return;
     const bet = getBet(stage, 'sbet');
+    busy = true;
     btn.disabled = true;
-    reels.classList.add('spin');
+    showResult(stage, '', '');
+    board.classList.add('spinning');
+    strips.forEach((s) => {
+      $$('.tile.win', s).forEach((t) => t.classList.remove('win'));
+      fillStrip(s, Array.from({ length: 18 }, rndCode));
+      s.classList.add('rolling');
+    });
+
+    let d;
     try {
-      const d = await api('/play', { game: 'slots', bet });
-      setTimeout(() => {
-        reels.classList.remove('spin');
-        $$('.r', reels).forEach((r, i) => {
-          r.innerHTML = symSvg(d.detail.grid[i]);
-          const inWin = (d.detail.lines || []).some((l) => l.line.includes(i));
-          r.style.background = inWin ? 'linear-gradient(140deg,#3a2c08,#2a2008)' : '';
-        });
-        if (d.payout > bet) showResult(stage, `Выигрыш ${coins(d.payout)} (×${d.mult})`, 'win');
-        else if (d.payout > 0) showResult(stage, `Мелкий возврат: ${coins(d.payout)} (×${d.mult})`, 'push');
-        else showResult(stage, 'Мимо. Попробуй ещё!', 'lose');
-        setBal(d.coins);
-        btn.disabled = false;
-      }, 520);
+      d = await api('/play', { game: 'slots', bet });
     } catch (e) {
-      reels.classList.remove('spin'); btn.disabled = false;
+      strips.forEach((s) => s.classList.remove('rolling'));
+      board.classList.remove('spinning');
+      busy = false; btn.disabled = false;
       showResult(stage, e.message, 'lose');
+      return;
     }
+
+    const grid = d.detail.grid;
+    const winSet = new Set();
+    (d.detail.lines || []).forEach((l) => l.line.forEach((i) => winSet.add(i)));
+
+    const maxDelay = SLOT_TIMING[2];
+    strips.forEach((strip, r) => {
+      const finals = [grid[r], grid[r + 3], grid[r + 6]];
+      const filler = Array.from({ length: 14 }, rndCode);
+      const all = filler.concat(finals);
+      fillStrip(strip, all);
+      strip.classList.remove('rolling');
+      // сдвиг в процентах от высоты самой ленты: не зависит от размера тайла
+      const shift = -(filler.length / all.length) * 100;
+      requestAnimationFrame(() => {
+        strip.style.transition = `transform ${SLOT_TIMING[r]}ms cubic-bezier(.17,.75,.12,1)`;
+        strip.style.transform = `translateY(${shift.toFixed(4)}%)`;
+      });
+    });
+
+    setTimeout(() => {
+      strips.forEach((strip, r) => {
+        const tiles = $$('.tile', strip);
+        const shown = tiles.slice(tiles.length - 3);
+        shown.forEach((t, row) => {
+          if (winSet.has(r + row * 3)) t.classList.add('win');
+        });
+      });
+      board.classList.remove('spinning');
+      $$('.strip', board).forEach((s) => { s.style.willChange = 'auto'; });
+      const lineList = (d.detail.lines || [])
+        .map((l) => {
+          const triple = grid[l.line[0]] === grid[l.line[1]] && grid[l.line[1]] === grid[l.line[2]];
+          return `линия ${LINES_ORDER.indexOf(String(l.line)) + 1}: ${SLOT_NAMES[l.sym]} ×${triple ? 3 : 2}`;
+        })
+        .join(' · ');
+      if (d.payout > bet) showResult(stage, `Выигрыш ${coins(d.payout)} (×${d.mult})${lineList ? ' — ' + lineList : ''}`, 'win');
+      else if (d.payout > 0) showResult(stage, `Мелкий возврат: ${coins(d.payout)} (×${d.mult})${lineList ? ' — ' + lineList : ''}`, 'push');
+      else showResult(stage, 'Мимо. Попробуй ещё!', 'lose');
+      setBal(d.coins);
+      busy = false; btn.disabled = false;
+    }, maxDelay + 90);
   });
 };
 
