@@ -450,9 +450,9 @@ let closing = false;
 function shutdown(sig) {
   if (closing) return;
   closing = true;
-  console.log('[stop]', sig, '— сохраняем состояние');
   const done = () => process.exit(0);
-  Promise.race([db.flushNow(), new Promise((r) => setTimeout(r, 8000))]).then(done, done);
+  db.flushIfNeeded().then(() => console.log('[stop]', sig, '— состояние сохранено'), (e) => console.error('[stop]', e.message)).then(done, done);
+  setTimeout(done, 8000).unref();
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));

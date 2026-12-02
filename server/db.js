@@ -167,6 +167,12 @@ setInterval(() => { if (dirty && !writing) void flushNow(); }, 20000).unref();
 
 function flush() { void flushNow(); }
 
+/** сохраняет при остановке только если есть несохранённые изменения */
+async function flushIfNeeded() {
+  if (!dirty && !timer) return;
+  await flushNow();
+}
+
 function mode() { return pool ? 'postgres' : 'file'; }
 
 function stats() {
@@ -235,6 +241,6 @@ function leaderboard(type, limit = 15) {
 }
 
 module.exports = {
-  init, load, save, flush, flushNow, getState, findById, findByNick, createUser,
+  init, load, save, flush, flushNow, flushIfNeeded, getState, findById, findByNick, createUser,
   pushFeed, leaderboard, rebuildIndex, mode, stats,
 };
